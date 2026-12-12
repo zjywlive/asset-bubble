@@ -1,3 +1,4 @@
+import type { Headline as News } from './feedModel.ts'
 import { tr, en, locale, localizeServer } from './lang.ts'
 import { portable } from './runtime.ts'
 import { useEffect, useRef, useState } from 'react'
@@ -400,7 +401,6 @@ function Notes({
   )
 }
 
-type News = { source: string; title: string; url: string; at: string }
 function RelatedNews({ a, assets }: { a: Asset; assets: Asset[] }) {
   const [items, set] = useState<News[]>()
   const [failed, fail] = useState(false)
@@ -433,6 +433,7 @@ function RelatedNews({ a, assets }: { a: Asset; assets: Asset[] }) {
   const related = items
     ?.filter(
       (item) =>
+        item.symbols?.includes(id) ||
         (id.length > 1 && code.test(item.title)) ||
         keywords.some((word) => item.title.toLowerCase().includes(word.toLowerCase())),
     )

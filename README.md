@@ -62,6 +62,25 @@ Plot up to four assets from a common 0% baseline. Check the timestamps before co
 </tr>
 </table>
 
+## Follow the news and calendar
+
+<table>
+<tr>
+<td width="50%" valign="top">
+<a href="https://zjywlive.github.io/asset-bubble/?lang=en&amp;market=stock&amp;panel=news"><img src="docs/readme/news.jpg" alt="Simulated headlines with ticker shortcuts next to the bubble map" width="100%"></a>
+<strong>Market news</strong><br>
+Search a headline or choose <strong>Linked assets</strong>. Select a highlighted ticker to inspect its chart without losing your place in the feed.
+</td>
+<td width="50%" valign="top">
+<a href="https://zjywlive.github.io/asset-bubble/?lang=en&amp;market=stock&amp;panel=calendar"><img src="docs/readme/calendar.jpg" alt="Example calendar grouped by exchange date next to the stock map" width="100%"></a>
+<strong>Market calendar</strong><br>
+Filter events by type or follow your watchlist. The connected edition includes source links and individual calendar downloads.
+</td>
+</tr>
+</table>
+
+Both previews use fictional content. [Connected coverage and limitations](docs/guide.md#news-and-calendar) vary by market.
+
 ## Run a what-if
 
 <a href="docs/readme/scenario.jpg"><img src="docs/readme/scenario.jpg" width="100%" alt="Scenario controls and projected changes for a sample of instruments"></a>
@@ -107,7 +126,7 @@ The Node server listens at [127.0.0.1:8080](http://127.0.0.1:8080/?lang=en). The
 | [src/](src/) | React 19, TypeScript, [Meta Astryx](https://github.com/meta/astryx), accessible navigation and chart views |
 | [src/physics.ts](src/physics.ts) | Bubble sizing, grouping, collision resolution and cursor forces |
 | [src/quotes.ts](src/quotes.ts) | Streaming, snapshot state, currency references and replay |
-| [server/](server/) | Node HTTP service, cached adapters, candles, news and optional local models |
+| [server/](server/) | Node HTTP service, cached adapters, candles, news, events and optional local models |
 | [test/](test/) | Model, portfolio, language and visualization regression tests. Server tests live beside their adapters. |
 | [scripts/](scripts/) | Offline packaging and HTTP smoke tests |
 

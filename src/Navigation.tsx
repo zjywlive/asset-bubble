@@ -13,6 +13,7 @@ import {
   Gauge,
   Boxes,
   Radio,
+  CalendarDays,
   Bell,
   Wallet,
   Star,
@@ -25,7 +26,7 @@ import {
   BookMarked,
   Award,
 } from 'lucide-react'
-import { tools, type Tool, type Tab } from './preferences.ts'
+import { analysisTools, feeds, type Feed, type Tool, type Tab } from './preferences.ts'
 import { Action } from './common.tsx'
 export const tabs = {
   bubble: [tr('气泡图', 'Bubbles'), Bubbles],
@@ -40,6 +41,7 @@ export const analyses = {
   scenario: [tr('宏观情景推演', 'Scenarios'), Boxes],
   brief: [tr('每日早报', 'Daily brief'), Newspaper],
   news: [tr('财经快讯', 'Market news'), Radio],
+  calendar: [tr('财经日历', 'Market calendar'), CalendarDays],
 } as const
 export const panelTitles = {
   search: tr('搜索资产', 'Search assets'),
@@ -81,6 +83,7 @@ export function ViewTabs({ tab, go }: { tab: Tab; go: (k: Tab) => void }) {
   )
 }
 type Props = {
+  feed: Feed | null
   tab: Tab
   inSettings: boolean
   scope: string
@@ -99,6 +102,7 @@ type Props = {
   close: () => void
 }
 export function Navigation({
+  feed,
   tab,
   inSettings,
   scope,
@@ -191,16 +195,30 @@ export function Navigation({
               label={name}
               key={k}
               icon={<Icon />}
-              isSelected={tab === k && !inSettings && scope !== 'star'}
+              isSelected={tab === k && !feed && !inSettings && scope !== 'star'}
               onClick={() => act(() => go(k))}
             />
           )
         })}
+        {feeds
+          .filter((k) => !hidden.includes(k))
+          .map((k) => {
+            const [name, Icon] = analyses[k]
+            return (
+              <SideNavItem
+                key={k}
+                label={name}
+                icon={<Icon />}
+                isSelected={feed === k}
+                onClick={() => act(() => show(k))}
+              />
+            )
+          })}
       </SideNavSection>
       <SideNavSection className="nav-group" title={tr('个人工作区', 'Workspace')}>
         <SideNavItem
           label={tr('自选资产', 'Watchlist')}
-          isSelected={scope === 'star' && !inSettings}
+          isSelected={scope === 'star' && !feed && !inSettings}
           icon={<Star />}
           endContent={count(starCount)}
           onClick={() => act(star)}
@@ -224,7 +242,7 @@ export function Navigation({
         />
       </SideNavSection>
       <SideNavSection className="nav-group" title={tr('分析工具', 'Analysis')}>
-        {tools
+        {analysisTools
           .filter((k) => !hidden.includes(k))
           .map((k) => {
             const [name, Icon] = analyses[k]

@@ -1,3 +1,5 @@
+import catalog from '../src/catalog.json' with { type: 'json' }
+
 // Public feed directories: https://news.rthk.hk/rthk/ch/rss.feed
 // and https://www.federalreserve.gov/feeds/feeds.htm
 const feeds = [
@@ -11,20 +13,122 @@ const feeds = [
     url: 'https://www.federalreserve.gov/feeds/press_all.xml',
     articlePrefix: 'https://www.federalreserve.gov/newsevents/pressreleases/',
   },
+  {
+    source: 'Nasdaq',
+    url: 'https://www.nasdaq.com/feed/rssoutbound?category=Stocks',
+    articlePrefix: 'https://www.nasdaq.com/articles/',
+  },
+  {
+    source: 'Cointelegraph',
+    url: 'https://cointelegraph.com/rss',
+    articlePrefix: 'https://cointelegraph.com/news/',
+    imagePrefix: 'https://s3-images.ctmedia.io/media/article-covers/',
+  },
+  {
+    // https://www.cnbc.com/rss-feeds/
+    source: 'CNBC',
+    url: 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10000664',
+    articlePrefix: 'https://www.cnbc.com/',
+  },
 ]
 
 const maxBytes = 512 * 1024
 const entities = { amp: '&', apos: "'", lt: '<', gt: '>', quot: '"' }
 
-// Only the three plain text fields used by these RSS 2.0 feeds. Never expand DTDs.
-function field(item, tag) {
-  const raw = item.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'i'))?.[1].trim() ?? ''
-  if (raw.startsWith('<![CDATA[') && raw.endsWith(']]>')) return raw.slice(9, -3).trim()
+function decode(raw) {
   return raw.replace(/&(amp|apos|lt|gt|quot|#\d{1,7}|#x[\da-fA-F]{1,6});/g, (_, key) => {
     if (entities[key]) return entities[key]
     const code = Number(key.slice(1).replace(/^x/, '0x'))
     return code <= 0x10ffff ? String.fromCodePoint(code) : '�'
   })
+}
+
+// Read plain fields only. Never expand DTDs or render embedded article HTML.
+function field(item, tag) {
+  const raw = item.match(new RegExp(`<${tag}>([\\s\\S]*?)</${tag}>`, 'i'))?.[1].trim() ?? ''
+  if (raw.startsWith('<![CDATA[') && raw.endsWith(']]>')) return raw.slice(9, -3).trim()
+  return decode(raw)
+}
+
+function thumbnail(content, feed) {
+  if (!feed.imagePrefix) return
+  const media = content.replace(/<!\[CDATA\[[\s\S]*?\]\]>/g, '').match(/<media:content\s[^>]*>/i)?.[0]
+  if (!media || !/\smedium=["']image["']/i.test(media)) return
+  const raw = media.match(/\surl=["']([^"']+)["']/i)?.[1]
+  if (!raw) return
+  const image = URL.parse(decode(raw))
+  if (image?.href.startsWith(feed.imagePrefix)) return image.href
+}
+
+// Match company/token names in headlines, never derivatives or arbitrary descriptions.
+const aliases = {
+  NVDA: ['輝達', '英偉達'],
+  TSM: ['TSMC', '台積電'],
+  AAPL: ['蘋果'],
+  MSFT: ['微軟'],
+  GOOGL: ['Google'],
+  META: ['Meta'],
+  AMZN: ['亞馬遜'],
+  JPM: ['JPMorgan'],
+  MSTR: ['MicroStrategy'],
+  PLTR: ['Palantir'],
+  MU: ['Micron'],
+  DIS: ['Disney'],
+  BTC: ['比特幣'],
+  ETH: ['Ether', '以太幣'],
+  BCH: ['比特幣現金'],
+  ETC: ['以太坊經典'],
+}
+const ambiguous = new Set([
+  'ARM',
+  'NOW',
+  'COST',
+  'CAT',
+  'COIN',
+  'LINK',
+  'NEAR',
+  'SKY',
+  'DOT',
+  'ETC',
+  'OP',
+  'HYPE',
+  'ATOM',
+  'DASH',
+  'RENDER',
+  'GRAM',
+  'APT',
+  'SPY',
+  'ENS',
+])
+const names = new Map()
+const tickers = new Set()
+for (const { id, kind, name, nameEn } of catalog) {
+  if (kind !== 'stock' && kind !== 'crypto') continue
+  tickers.add(id)
+  const chinese = name.includes('ETF') ? name : name.match(/^[\p{Script=Han}]{2,}/u)?.[0]
+  for (const alias of [nameEn, chinese, ...(aliases[id] ?? [])]) {
+    if (!alias || ['Strategy', 'Visa', 'Stellar', 'Avalanche', 'Render', 'Dash', 'Cosmos'].includes(alias))
+      continue
+    names.set(alias.toLowerCase(), id)
+  }
+}
+const patterns = [...names.keys()]
+  .sort((a, b) => b.length - a.length)
+  .map((name) => {
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return /^[a-z]/.test(name) ? '\\b' + escaped + '(?!\\w)' : escaped
+  })
+const namePattern = new RegExp(patterns.join('|'), 'gi')
+
+function symbolsFor(title) {
+  const symbols = new Set()
+  for (const [name] of title.replaceAll("'", '’').matchAll(namePattern)) {
+    symbols.add(names.get(name.toLowerCase()))
+  }
+  for (const [, prefix, id] of title.matchAll(/(\$|\b(?:NYSE|NASDAQ):\s*)?\b([A-Z]+(?:\.B)?)\b/g)) {
+    if (tickers.has(id) && (prefix || (id.length >= 3 && !ambiguous.has(id)))) symbols.add(id)
+  }
+  return [...symbols]
 }
 
 async function headlines(feed) {
@@ -51,7 +155,10 @@ async function headlines(feed) {
     const time = Date.parse(field(content, 'pubDate'))
     if (!title || !url?.href.startsWith(feed.articlePrefix) || !Number.isFinite(time)) continue
     url.hash = ''
-    items.push({ title, url: url.href, at: new Date(time).toISOString(), source: feed.source })
+    const row = { title, url: url.href, at: new Date(time).toISOString(), source: feed.source }
+    const image = thumbnail(content, feed)
+    if (image) row.image = image
+    items.push(row)
   }
   if (!items.length) throw new Error('没有可用标题')
   return items
@@ -76,8 +183,27 @@ async function refresh() {
       if (!previous || row.at > previous.at) byUrl.set(row.url, row)
     }
   })
-  const items = [...byUrl.values()].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 20)
-  // Respect RTHK's ten-minute TTL. Back off briefly even when both feeds fail.
+  // Guarantee each source a share, then refill unused slots with the newest headlines.
+  const sorted = [...byUrl.values()].sort((a, b) => b.at.localeCompare(a.at))
+  const selected = new Set()
+  const limit = 20
+  const quota = Math.floor(limit / feeds.length)
+  for (const { source } of feeds) {
+    const recent = sorted.filter((row) => row.source === source).slice(0, limit)
+    for (const row of recent) {
+      const symbols = symbolsFor(row.title)
+      if (symbols.length) row.symbols = symbols
+    }
+    // Prefer relevant assets within each source's ten latest headlines.
+    const candidates = recent.slice(0, 10).sort((a, b) => Number(!!b.symbols) - Number(!!a.symbols))
+    for (const row of candidates.slice(0, quota)) selected.add(row)
+  }
+  for (const item of sorted) {
+    if (selected.size >= limit) break
+    selected.add(item)
+  }
+  const items = sorted.filter((row) => selected.has(row))
+  // Respect RTHK's ten-minute TTL. Back off briefly even when all feeds fail.
   expiresAt = Date.now() + (items.length ? 600_000 : 30_000)
   cached = { items, errors }
   return cached

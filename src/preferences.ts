@@ -39,7 +39,10 @@ export const labels = {
   funding: tr('资金费率', 'Funding'),
   rank: tr('规模排名', 'Size rank'),
 }
-export const tools = ['compare', 'battle', 'sentiment', 'scenario', 'brief', 'news'] as const
+export const feeds = ['news', 'calendar'] as const
+export type Feed = (typeof feeds)[number]
+export const analysisTools = ['compare', 'battle', 'sentiment', 'scenario', 'brief'] as const
+export const tools = [...feeds, ...analysisTools] as const
 export type Tool = (typeof tools)[number]
 export type Tab = 'bubble' | 'heat' | 'rank' | 'both'
 export const scopes = { ...markets, holdings: tr('持仓', 'Holdings') }

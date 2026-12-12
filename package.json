@@ -15,7 +15,7 @@
     "build:portable": "node scripts/portable.mjs",
     "smoke": "node scripts/smoke.mjs",
     "start": "node server/index.mjs",
-    "check": "tsc --noEmit && node --check server/index.mjs && node --check server/context.mjs && node --check server/external.mjs && node --check server/market.mjs && node --check server/news.mjs && node --check server/scenario.mjs",
+    "check": "tsc --noEmit && node --check server/index.mjs && node --check server/context.mjs && node --check server/external.mjs && node --check server/market.mjs && node --check server/news.mjs && node --check server/calendar.mjs && node --check server/scenario.mjs",
     "test": "node --experimental-strip-types --test test/*.test.ts server/*.test.mjs"
   },
   "dependencies": {

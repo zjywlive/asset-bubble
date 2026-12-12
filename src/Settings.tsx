@@ -497,7 +497,10 @@ export function Settings({
         </label>
       ))}
     </div>,
-    tr('对比 推演 早报 快讯 PK 情绪', 'compare scenarios daily brief news head-to-head fear greed sentiment'),
+    tr(
+      '对比 推演 早报 快讯 日历 财报 PK 情绪',
+      'compare scenarios daily brief news calendar earnings head-to-head fear greed sentiment',
+    ),
     true,
   )
   pick(
@@ -716,7 +719,16 @@ export function Settings({
             'Yahoo Finance',
             tr('美股、期权、外汇、美债、原油', 'US stocks, options, FX, Treasuries and crude oil'),
           ],
-          ['Nasdaq', tr('股票市值与成交量', 'Stock market caps and trading volumes')],
+          ['Nasdaq', tr('市值、成交量、除息和拆并股', 'Market caps, volume, dividends and splits')],
+          ['Alpha Vantage', tr('美股预计财报日期', 'Expected US earnings dates')],
+          ['TWSE', tr('台股股东大会与会址', 'Taiwan shareholder meetings and venues')],
+          [
+            tr('财经快讯', 'Market news'),
+            tr(
+              '香港电台、美联储、Nasdaq、CNBC 和 Cointelegraph',
+              'RTHK, Federal Reserve, Nasdaq, CNBC and Cointelegraph',
+            ),
+          ],
           ['CoinGecko', tr('加密现货与全球市场', 'Crypto spot prices and global totals')],
           ['Binance', tr('USDT 永续合约', 'USDT perpetuals')],
           ['Coinbase', tr('贵金属与部分现货推送', 'Precious metals and selected spot feeds')],

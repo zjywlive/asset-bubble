@@ -122,6 +122,14 @@ const topics = [
     ),
   ],
   [
+    tr('边看行情边读快讯', 'Read alongside the chart'),
+    Newspaper,
+    tr(
+      '打开「财经快讯」或「财经日历」，按标题、代码搜索，或点星标只看自选。点高亮代码查看行情。日程按交易所当地日期分组，预计财报日期可能调整。按 Esc 收起侧栏。',
+      'Open Market news or Market calendar. Search by headline or symbol, or select the star to see your watchlist. Select a highlighted ticker to inspect its quote. Events use the exchange’s local date. Earnings dates can change. Press Esc to close the panel.',
+    ),
+  ],
+  [
     tr('跨市场比较', 'Compare markets'),
     ChartNoAxesCombined,
     tr(

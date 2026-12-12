@@ -1,24 +1,19 @@
 import { en, tr, locale, localizeServer } from './lang.ts'
-import { demoBuild } from './runtime.ts'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Slider } from '@astryxdesign/core/Slider'
 import { amount, ratio, pulse, riskPulse, flowScore, useIndicators, type Indicators } from './context.ts'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
-import { ArrowUpRight, Copy, Download, RefreshCw } from 'lucide-react'
+import { Copy, Download } from 'lucide-react'
 import { type Asset, breadth, kinds, movement, pct, price, money, sentiment } from './data.ts'
 import { Delta } from './common.tsx'
 import './insights.css'
 
 type Props = {
-  mode: 'sentiment' | 'brief' | 'news'
+  mode: 'sentiment' | 'brief'
   assets: Asset[]
   simulated: boolean
   open: (id: string) => void
-}
-type NewsResult = {
-  items: { title: string; url: string; source: string; at: string }[]
-  errors: string[]
 }
 const date = new Intl.DateTimeFormat(locale, {
   year: 'numeric',
@@ -872,112 +867,11 @@ function Brief({ assets, open, simulated, context }: Omit<Props, 'mode'> & { con
   )
 }
 
-function News({ simulated }: { simulated: boolean }) {
-  const [requested, request] = useState(false)
-  const [refresh, setRefresh] = useState(0)
-  const [busy, setBusy] = useState(true)
-  const [feed, setFeed] = useState<NewsResult>({ items: [], errors: [] })
-  useEffect(() => {
-    const controller = new AbortController()
-    if (demoBuild || (simulated && !requested)) return
-    setBusy(true)
-    fetch('/api/news', { signal: controller.signal })
-      .then(async (r) => {
-        if (!r.ok) throw Error()
-        const result: NewsResult = await r.json()
-        if (!controller.signal.aborted) setFeed(result)
-      })
-      .catch(() => {
-        if (!controller.signal.aborted)
-          setFeed((current) => ({
-            ...current,
-            errors: [
-              tr(
-                '无法更新快讯，请检查网络后重试。',
-                'Could not refresh news. Check your connection and try again.',
-              ),
-            ],
-          }))
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setBusy(false)
-      })
-    const timer = window.setTimeout(() => setRefresh((v) => v + 1), 600000)
-    return () => {
-      controller.abort()
-      window.clearTimeout(timer)
-    }
-  }, [refresh, simulated, requested])
-  if (demoBuild)
-    return (
-      <div className="ins-stack">
-        <p>
-          {tr(
-            '静态演示只使用模拟行情。财经快讯需要自托管服务。',
-            'The demo uses simulated quotes. Financial news is available in the self-hosted version.',
-          )}
-        </p>
-        <a href="https://github.com/zjywlive/asset-bubble#quick-start" target="_blank" rel="noreferrer">
-          {tr('查看部署指南 ↗', 'Read the deployment guide ↗')}
-        </a>
-      </div>
-    )
-  if (simulated && !requested)
-    return (
-      <div className="ins-stack">
-        <p>
-          {tr(
-            '模拟模式默认不联网，加载快讯会单独查询公开新闻源。',
-            'Simulation runs offline by default. Loading news contacts public feeds.',
-          )}
-        </p>
-        <Button label={tr('加载公开快讯', 'Load news')} onClick={() => request(true)} />
-      </div>
-    )
-  return (
-    <div className="ins-stack">
-      <div className="ins-band">
-        <span className="ins-note">
-          {tr('公开新闻源 · 每 10 分钟刷新', 'Public feeds · refreshes every 10 minutes')}
-        </span>
-        <Button
-          label={tr('刷新', 'Refresh')}
-          isLoading={busy}
-          onClick={() => setRefresh((v) => v + 1)}
-          icon={<RefreshCw size={16} />}
-        />
-      </div>
-      {busy && <span role="status">{tr('正在获取财经快讯…', 'Loading financial news…')}</span>}
-      {!busy && feed.errors.length > 0 && (
-        <div role="alert" className="ins-note">
-          {feed.errors.map(localizeServer).join(' · ')}
-        </div>
-      )}
-      {!busy && !feed.items.length && (
-        <p>{tr('暂时没有快讯，请稍后刷新。', 'No news available. Try refreshing later.')}</p>
-      )}
-      <div>
-        {feed.items.map((n) => (
-          <a className="ins-news" key={n.url} href={n.url} target="_blank" rel="noopener noreferrer">
-            <span>
-              <small>
-                {localizeServer(n.source)} · <time dateTime={n.at}>{date.format(new Date(n.at))}</time>
-              </small>
-              {n.title}
-            </span>
-            <ArrowUpRight size={16} aria-label={tr('新窗口打开原文', 'Open original article in a new tab')} />
-          </a>
-        ))}
-      </div>
-    </div>
-  )
-}
-
 export function Insights({ mode, assets, simulated, open }: Props) {
-  const { data, refresh } = useIndicators(simulated || mode === 'news')
+  const { data, refresh } = useIndicators(simulated)
   return (
     <div className="ins-root">
-      {!simulated && mode !== 'news' && !data && (
+      {!simulated && !data && (
         <p role="status" className="ins-note">
           {tr('正在读取宏观指标…', 'Loading market indicators…')}
         </p>
@@ -988,9 +882,7 @@ export function Insights({ mode, assets, simulated, open }: Props) {
           <Button label={tr('重新读取', 'Retry')} onClick={refresh} />
         </div>
       )}
-      {mode === 'news' ? (
-        <News simulated={simulated} />
-      ) : mode === 'brief' ? (
+      {mode === 'brief' ? (
         <Brief context={data} assets={assets} simulated={simulated} open={open} />
       ) : (
         <MarketMood data={data} open={open} assets={assets} simulated={simulated} />

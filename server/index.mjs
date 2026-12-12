@@ -6,6 +6,7 @@ import { getContext } from './context.mjs'
 import { getMarket, getCandles } from './market.mjs'
 import { handleScenario } from './scenario.mjs'
 import { externalMarket } from './external.mjs'
+import { getCalendar } from './calendar.mjs'
 import { getNews } from './news.mjs'
 
 async function loadQuotes() {
@@ -23,6 +24,15 @@ async function loadQuotes() {
   return getMarket()
 }
 
+const endpoints = {
+  '/api/health': () => ({ ok: true }),
+  '/api/context': getContext,
+  '/api/market': loadQuotes,
+  '/api/news': getNews,
+  '/api/calendar': getCalendar,
+  '/api/candles': (search) => getCandles(search.get('id') ?? '', search.get('period') ?? '24H'),
+}
+
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
@@ -38,7 +48,7 @@ createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff')
   res.setHeader(
     'Content-Security-Policy',
-    "default-src 'self'; connect-src 'self' wss://advanced-trade-ws.coinbase.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors " +
+    "default-src 'self'; connect-src 'self' wss://advanced-trade-ws.coinbase.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://s3-images.ctmedia.io; object-src 'none'; base-uri 'none'; frame-ancestors " +
       ancestors,
   )
   res.setHeader('Referrer-Policy', 'no-referrer')
@@ -46,20 +56,11 @@ createServer(async (req, res) => {
     if (path === '/api/scenario') return await handleScenario(req, res)
     if (!['GET', 'HEAD'].includes(req.method)) return res.writeHead(405).end()
     let body
-    if (['/api/health', '/api/market', '/api/news', '/api/context', '/api/candles'].includes(path)) {
+    if (Object.hasOwn(endpoints, path)) {
       res.setHeader('Cache-Control', 'no-store')
       res.setHeader('Content-Type', 'application/json; charset=utf-8')
       const search = new URLSearchParams(req.url.slice(req.url.indexOf('?') + 1))
-      const result =
-        path === '/api/context'
-          ? await getContext()
-          : path === '/api/candles'
-            ? await getCandles(search.get('id') ?? '', search.get('period') ?? '24H')
-            : path === '/api/market'
-              ? await loadQuotes()
-              : path === '/api/news'
-                ? await getNews()
-                : { ok: true }
+      const result = await endpoints[path](search)
       body = Buffer.from(JSON.stringify(result))
     } else {
       const file = resolve(root, path === '/' || path === '/widget' ? 'index.html' : '.' + path)

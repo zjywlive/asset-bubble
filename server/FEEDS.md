@@ -45,3 +45,10 @@
 - `GET /api/context` 聚合 [CoinGecko 全局统计](https://docs.coingecko.com/reference/crypto-global)、[Alternative.me 恐贪指数](https://alternative.me/crypto/fear-and-greed-index/)、[DefiLlama](https://defillama.com/) 的稳定币与 TVL、[Cboe 日度期权统计](https://www.cboe.com/markets/us/options/market-statistics/daily/) 和 [XOOMAR 基金样本](https://xoomar.com/markets/etf-flows)。更新日期各自独立。ETF 数值按 IBIT、ARKB、BITB、ETHA、ETHW 五只基金持币变动估算，要求共同完整日期。数据不足时不按零流入处理。
 - 加密资金情绪按外部恐贪、ETF 资金流、稳定币净变化和现货上涨占比加权，权重依次为 50%、26%、14%、10%。本地广度情绪另按上涨比例及日、周平均涨跌计分。均为本地定义。新闻标题见 `/api/news`，新闻不可用于确认某次异动的原因。
 - 2026-12-12 17:21 UTC 部署抽测返回 174 个报价，1H、24H、7D、30D、1Y 各有 161、174、174、173、141 个有效变动值。16 个永续均有单期费率和 OI，NVDA 的 24H 查询返回 79 根五分钟柱。快照时间仅标识本次采集，不能据此认为每项都在同一时刻成交。
+
+## 财经快讯与日历
+
+- `GET /api/news` 汇总[香港电台](https://news.rthk.hk/rthk/ch/rss.feed)、[美联储](https://www.federalreserve.gov/feeds/feeds.htm)、[Nasdaq](https://www.nasdaq.com/feed/rssoutbound?category=Stocks)、[CNBC](https://www.cnbc.com/rss-feeds/) 和 [Cointelegraph](https://cointelegraph.com/rss)。各来源优先保留近期能匹配目录的标题，按网址去重，合并后按时间倒序展示最多 20 条。标的匹配基于名称和代码，可能有误。联网时浏览器可直接加载 Cointelegraph 缩略图，无图时使用本地图标。服务端缓存 10 分钟。
+- `GET /api/calendar` 返回未来 14 天的部分日程。美股按纽约日期取工作日，[Alpha Vantage 公开示例 CSV](https://www.alphavantage.co/documentation/#earnings-calendar) 提供预计财报，可能限流或过期。[Nasdaq 分红日历](https://www.nasdaq.com/market-activity/dividends)提供除息日与派发日期，[拆股日历](https://www.nasdaq.com/market-activity/stock-splits)提供拆并股生效日。台股股东会按台北日期取[台湾证交所公开资料](https://openapi.twse.com.tw/v1/opendata/t187ap41_L)，保留公司名和会址原文。每天每类取前 8 项，目录内股票的相关日程全部保留。正常缓存 30 分钟，来源失败时缓存 2 分钟，任一市场跨日即重新查询。
+- 两个接口分别返回 `items` 和 `errors`。部分来源失败时界面会提示，全部失败时保留上次成功读取的内容。日历下载为单次全天事件，日后变更不会自动同步。请以发行人公告为准。
+- 台股股东会资料经筛选及日期格式转换。资料提供机关为金融监督管理委员会证券期货局（2026），[上市公司股东会日期、地点与电子投票资讯，资料集 33460](https://data.gov.tw/en/datasets/33460)，依[政府资料开放授权条款第 1 版](https://data.gov.tw/license)使用。

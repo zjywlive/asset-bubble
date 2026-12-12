@@ -48,6 +48,7 @@ import { Modal, Picker, Action, useSave } from './common.tsx'
 import { Details, Search, type Message } from './Details.tsx'
 import { Heatmap, Ranking } from './Views.tsx'
 import { Compare } from './Compare.tsx'
+import { FeedPanel } from './FeedPanel.tsx'
 import { Insights } from './Insights.tsx'
 import { Scenario } from './Scenario.tsx'
 import { usePortfolio, Portfolio } from './Portfolio.tsx'
@@ -78,6 +79,7 @@ import {
   scopes,
   baseFilter,
   isPreset,
+  type Feed,
   type Prefs,
   type Filter,
   type Preset,
@@ -102,6 +104,10 @@ function useMedia(condition: string) {
     return () => m.removeEventListener('change', sync)
   }, [condition])
   return matches
+}
+function initialFeed() {
+  const k = new URLSearchParams(location.search).get('panel')
+  return k === 'news' || k === 'calendar' ? k : null
 }
 function initialSection() {
   const s = new URLSearchParams(location.search).get('settings')
@@ -233,7 +239,11 @@ function App() {
     [immersive, setImmersive] = useState(false)
   const mobile = useMedia('(max-width:780px)'),
     medium = useMedia('(max-width:1120px)')
-  const mini = medium ? !wideTablet : prefs.collapsed
+  const [feed, setFeed] = useState<Feed | null>(initialFeed)
+  const visibleFeed = section || immersive ? null : feed
+  const overlay = useMedia('(max-width:980px)')
+  const docked = !!visibleFeed && !overlay
+  const mini = docked || (medium ? !wideTablet : prefs.collapsed)
   const light = useMedia('(prefers-color-scheme: light)'),
     reduce = useMedia('(prefers-reduced-motion: reduce)')
   const theme = prefs.theme === 'auto' ? (light ? 'light' : 'dark') : prefs.theme
@@ -260,6 +270,7 @@ function App() {
   if (en || initial.has('lang') || demoBuild) paramsUrl.searchParams.set('lang', language)
   if (tab !== 'bubble') paramsUrl.searchParams.set('view', tab)
   if (filter.scope !== 'all') paramsUrl.searchParams.set('market', filter.scope)
+  if (feed) paramsUrl.searchParams.set('panel', feed)
   const share = paramsUrl.href
   if (section) paramsUrl.searchParams.set('settings', section)
   if (panel === 'detail' && focus) paramsUrl.searchParams.set('asset', focus)
@@ -269,6 +280,7 @@ function App() {
   useEffect(() => {
     function back() {
       setSection(initialSection())
+      setFeed(initialFeed())
       setPanel(null)
       setDrawer(false)
       setImmersive(false)
@@ -303,6 +315,13 @@ function App() {
   function show(k: Panel) {
     hover(null)
     setDrawer(false)
+    if (k === 'news' || k === 'calendar') {
+      close()
+      setSection(null)
+      setImmersive(false)
+      setFeed(visibleFeed === k ? null : k)
+      return
+    }
     setPanel(k)
     if (k === 'detail') return
     if (k === 'compare' || k === 'battle') setFocus('')
@@ -342,7 +361,11 @@ function App() {
   }
   function collapse() {
     if (mobile) setDrawer((v) => !v)
-    else if (medium) expand((v) => !v)
+    else if (docked) {
+      setFeed(null)
+      if (medium) expand(true)
+      else change({ collapsed: false })
+    } else if (medium) expand((v) => !v)
     else change({ collapsed: !prefs.collapsed })
   }
   function zen() {
@@ -399,6 +422,7 @@ function App() {
       if (cmd) return
       if (key === 'escape') {
         if (section) route(null)
+        else if (visibleFeed) setFeed(null)
         else if (playback != null) stopReplay()
         else setImmersive(false)
         return
@@ -588,6 +612,7 @@ function App() {
         </a>
         {!immersive && (
           <Navigation
+            feed={visibleFeed}
             tab={tab}
             inSettings={!!section}
             scope={filter.scope}
@@ -604,6 +629,18 @@ function App() {
             mobile={mobile}
             drawer={drawer}
             close={() => setDrawer(false)}
+          />
+        )}
+        {visibleFeed && (
+          <FeedPanel
+            mode={visibleFeed}
+            overlay={overlay}
+            offline={prefs.offline || demoBuild}
+            stars={stars}
+            assets={assets}
+            open={open}
+            change={setFeed}
+            close={() => setFeed(null)}
           />
         )}
         <div className="app-right">
@@ -990,7 +1027,7 @@ function App() {
                 simulated={simulated}
               />
             )}
-            {(panel === 'sentiment' || panel === 'brief' || panel === 'news') && (
+            {(panel === 'sentiment' || panel === 'brief') && (
               <Insights mode={panel} assets={assets} simulated={simulated} open={open} />
             )}
             {panel === 'scenario' && (
