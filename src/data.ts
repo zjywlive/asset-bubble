@@ -1,27 +1,28 @@
+import { en, tr, locale, sectorLabel, localizeServer } from './lang.ts'
 import catalog from './catalog.json' with { type: 'json' }
 export const intervals = ['1H', '24H', '7D', '30D', '1Y'] as const
 export type Interval = (typeof intervals)[number]
 export type Horizon = Interval
 export const kinds: Record<string, string> = {
-  stock: '美股',
-  option: '期权',
-  crypto: '加密货币',
-  perp: '永续',
-  forex: '外汇',
-  metal: '贵金属',
-  energy: '能源',
-  bond: '债券',
+  stock: tr('美股', 'US stocks'),
+  option: tr('期权', 'Options'),
+  crypto: tr('加密货币', 'Crypto'),
+  perp: tr('永续', 'Perps'),
+  forex: tr('外汇', 'FX'),
+  metal: tr('贵金属', 'Metals'),
+  energy: tr('能源', 'Energy'),
+  bond: tr('债券', 'Bonds'),
 }
 export const markets: Record<string, string> = {
-  all: '全部市场',
-  stock: '美股',
-  option: '期权',
-  crypto: '加密货币',
-  perp: '永续合约',
-  forex: '外汇',
-  commodity: '大宗商品',
-  bond: '债券',
-  star: '自选',
+  all: tr('全部市场', 'All markets'),
+  stock: tr('美股', 'US stocks'),
+  option: tr('期权', 'Options'),
+  crypto: tr('加密货币', 'Crypto'),
+  perp: tr('永续合约', 'Perps'),
+  forex: tr('外汇', 'FX'),
+  commodity: tr('大宗商品', 'Commodities'),
+  bond: tr('债券', 'Bonds'),
+  star: tr('自选', 'Watchlist'),
 }
 export type Series = { times: number[]; prices: number[] }
 export type Candle = { time: number; open: number; high: number; low: number; close: number }
@@ -76,7 +77,17 @@ export function enrich(quotes: Quote[]): Asset[] {
   return quotes.flatMap((q) => {
     const c = meta.get(q.id)
     return c
-      ? [{ ...q, name: c.name, kind: c.kind, sector: c.sector, expiry: q.expiry ?? c.expiry, size: c.size }]
+      ? [
+          {
+            ...q,
+            source: localizeServer(q.source),
+            name: en ? c.nameEn : c.name,
+            kind: c.kind,
+            sector: sectorLabel(c.sector),
+            expiry: q.expiry ?? c.expiry,
+            size: c.size,
+          },
+        ]
       : []
   })
 }
@@ -152,7 +163,7 @@ export function demo(now: number): Asset[] {
         id,
         price,
         at: new Date(now).toISOString(),
-        source: '本地模拟',
+        source: tr('本地模拟', 'Simulated'),
         history,
         times,
         changes,
@@ -207,7 +218,7 @@ export function movement(a: Asset, p: Horizon) {
 export const sign = (v?: number) => (v == null || v === 0 ? 'flat' : v > 0 ? 'gain' : 'loss')
 export const pct = (v?: number) => (v == null ? '—' : (v > 0 ? '+' : '') + v.toFixed(2) + '%')
 export const fmt = (n: number, digits = 2) =>
-  n.toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  n.toLocaleString(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits })
 export function price(a: Asset, p = a.price) {
   const val = fmt(
     p,
@@ -220,11 +231,27 @@ export function price(a: Asset, p = a.price) {
 }
 export function money(n?: number) {
   if (n == null) return '—'
+  if (en) {
+    const a = Math.abs(n)
+    const [unit, suffix] =
+      a >= 1e12
+        ? [1e12, 'T']
+        : a >= 1e9
+          ? [1e9, 'B']
+          : a >= 1e6
+            ? [1e6, 'M']
+            : a >= 1e3
+              ? [1e3, 'K']
+              : [1, '']
+    return '$' + fmt(n / unit) + suffix
+  }
   const [d, u] = n >= 1e12 ? [1e12, '万亿'] : n >= 1e8 ? [1e8, '亿'] : n >= 1e4 ? [1e4, '万'] : [1, '']
   return '$' + fmt(n / d) + u
 }
 export function matches(a: Asset, q: string) {
-  return (a.id + ' ' + a.name + ' ' + a.sector + ' ' + kinds[a.kind])
+  const c = meta.get(a.id)
+  return [a.id, a.name, a.sector, kinds[a.kind], c?.name, c?.nameEn, c?.sector, sectorLabel(a.sector, true)]
+    .join(' ')
     .toLowerCase()
     .replaceAll(' ', '')
     .includes(q.trim().toLowerCase().replaceAll(' ', ''))
@@ -247,7 +274,14 @@ export function breadth(rows: Asset[], period: Interval) {
     avg: v.length ? v.reduce((a, b) => a + b, 0) / v.length : undefined,
   }
 }
-export const factors = ['流动性', '地缘冲突', 'AI 算力需求', '利率上升', '基金流入', '美元走强']
+export const factors = [
+  tr('流动性', 'Liquidity'),
+  tr('地缘冲突', 'Geopolitical risk'),
+  tr('AI 算力需求', 'AI compute demand'),
+  tr('利率上升', 'Interest rates'),
+  tr('基金流入', 'Fund inflows'),
+  tr('美元走强', 'US dollar strength'),
+]
 export const presets: Record<string, number[]> = {
   基准: [0, 0, 0, 0, 0, 0],
   流动性收紧: [-75, 10, -10, 60, -30, 45],
@@ -259,7 +293,7 @@ export function stress(a: Asset, inputs: number[]) {
   const crypto = ['crypto', 'perp'].includes(a.kind),
     metal = a.kind === 'metal'
   const equity = a.kind === 'option' || a.kind === 'stock'
-  const tech = ['半导体', '科技'].includes(a.sector) || /^(NVDA|AMD|MSFT|AVGO)/.test(a.id)
+  const tech = ['半导体', '科技'].includes(sectorLabel(a.sector, false)) || /^(NVDA|AMD|MSFT|AVGO)/.test(a.id)
   const dollar = a.id.startsWith('USD') || a.id === 'DXY'
   const exposure = metal
     ? [3, 6, 0, -3, 2, -5]
@@ -290,6 +324,14 @@ export function sentiment(rows: Asset[]) {
     scores,
     value,
     label:
-      value < 20 ? '极度恐惧' : value < 40 ? '恐惧' : value < 60 ? '中性' : value < 80 ? '贪婪' : '极度贪婪',
+      value < 20
+        ? tr('极度恐惧', 'Extreme fear')
+        : value < 40
+          ? tr('恐惧', 'Fear')
+          : value < 60
+            ? tr('中性', 'Neutral')
+            : value < 80
+              ? tr('贪婪', 'Greed')
+              : tr('极度贪婪', 'Extreme greed'),
   }
 }

@@ -343,6 +343,8 @@ html[data-palette='accessible'] .field {
   display: none;
 }
 .cluster-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
   position: absolute;
   translate: -50% -35%;
   color: var(--muted);

@@ -1,3 +1,4 @@
+import { tr } from './lang.ts'
 import { useEffect, useState } from 'react'
 import { breadth, money, pct, type Asset } from './data.ts'
 
@@ -44,7 +45,11 @@ export function useIndicators(simulated: boolean) {
         const next = await res.json()
         if (!controller.signal.aborted) set(next)
       } catch {
-        if (!controller.signal.aborted) set({ asOf: '', errors: ['宏观数据暂不可用'] })
+        if (!controller.signal.aborted)
+          set({
+            asOf: '',
+            errors: [tr('宏观数据暂不可用', 'Market indicators are temporarily unavailable.')],
+          })
       }
     }
     void load()
@@ -63,7 +68,15 @@ export const amount = (v?: number) =>
 export const ratio = (v?: number) => (v == null ? '—' : v.toFixed(2))
 export const mag7 = ['AMZN', 'AAPL', 'GOOGL', 'MSFT', 'NVDA', 'META', 'TSLA']
 export const moodName = (v: number) =>
-  v < 20 ? '极度恐惧' : v < 40 ? '恐惧' : v < 60 ? '中性' : v < 80 ? '贪婪' : '极度贪婪'
+  v < 20
+    ? tr('极度恐惧', 'Extreme fear')
+    : v < 40
+      ? tr('恐惧', 'Fear')
+      : v < 60
+        ? tr('中性', 'Neutral')
+        : v < 80
+          ? tr('贪婪', 'Greed')
+          : tr('极度贪婪', 'Extreme greed')
 const score = (v: number) => Math.round(Math.max(0, Math.min(100, v)))
 export function flowScore(fear: number, flow: number, stableNet: number, marketBreadth: number) {
   const scores = [
@@ -102,39 +115,45 @@ export function pulse(assets: Asset[], data?: Indicators) {
   const primary = flowMood(assets, data)
   const snapshot = [
     [
-      '加密资金情绪',
+      tr('加密资金情绪', 'Crypto sentiment'),
       primary ? primary.value + ' / 100' : '—',
-      '传统 F&G ' + (data?.fear ?? '—') + ' · Alternative.me',
+      tr('传统 F&G ', 'F&G ') + (data?.fear ?? '—') + ' · Alternative.me',
     ],
     [
-      'ETF 日净流估算',
+      tr('ETF 日净流估算', 'Est. daily ETF flow'),
       amount(data?.etfFlow),
-      data?.etfDate ? data.etfDate + ' · 5 只样本' : 'BTC / ETH 现货',
+      data?.etfDate ? data.etfDate + tr(' · 5 只样本', ' · 5 funds') : tr('BTC / ETH 现货', 'Spot BTC / ETH'),
     ],
-    ['期权成交 P/C', ratio(data?.putCall), data?.putCallDate ? 'Cboe · ' + data.putCallDate : 'Cboe'],
+    [
+      tr('期权成交 P/C', 'Put/call ratio'),
+      ratio(data?.putCall),
+      data?.putCallDate ? 'Cboe · ' + data.putCallDate : 'Cboe',
+    ],
   ]
   const observations = [
-    ['科技七巨头', pct(big), '24H 等权涨跌'],
-    ['BTC、ETH、SOL', pct(coins), '24H 等权涨跌'],
+    [tr('科技七巨头', 'Magnificent Seven'), pct(big), tr('24H 等权涨跌', '24h equal-weight return')],
+    [tr('BTC、ETH、SOL', 'BTC, ETH, SOL'), pct(coins), tr('24H 等权涨跌', '24h equal-weight return')],
     [
-      '科技相对黄金',
-      delta(big, gold) == null ? '—' : pct(delta(big, gold)).slice(0, -1) + ' 个百分点',
-      '24H 涨跌差',
+      tr('科技相对黄金', 'Mag 7 vs. gold'),
+      delta(big, gold) == null ? '—' : pct(delta(big, gold)).slice(0, -1) + tr(' 个百分点', ' pp'),
+      tr('24H 涨跌差', '24h return spread'),
     ],
     [
-      '科技相对标普 ETF',
-      delta(big, spy) == null ? '—' : pct(delta(big, spy)).slice(0, -1) + ' 个百分点',
-      '24H 涨跌差',
+      tr('科技相对标普 ETF', 'Mag 7 vs. SPY'),
+      delta(big, spy) == null ? '—' : pct(delta(big, spy)).slice(0, -1) + tr(' 个百分点', ' pp'),
+      tr('24H 涨跌差', '24h return spread'),
     ],
     [
-      '永续费率绝对值最高',
+      tr('永续费率绝对值最高', 'Largest funding rate'),
       contracts.length ? contracts[0].id : '—',
-      contracts.length ? contracts[0].funding!.toFixed(4) + '% · 资金费率' : '暂无费率样本',
+      contracts.length
+        ? contracts[0].funding!.toFixed(4) + tr('% · 资金费率', '% · by magnitude')
+        : tr('暂无费率样本', 'No funding data'),
     ],
     [
-      '期权隐波最高',
+      tr('期权隐波最高', 'Highest option IV'),
       options.length ? options[0].id : '—',
-      options.length ? 'IV ' + pct(options[0].iv).replace('+', '') : '暂无 IV 样本',
+      options.length ? 'IV ' + pct(options[0].iv).replace('+', '') : tr('暂无 IV 样本', 'No IV data'),
     ],
   ]
   return { snapshot, observations, options, average, primary }

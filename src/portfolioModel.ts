@@ -1,17 +1,46 @@
+import { en, locale, tr } from './lang.ts'
 import { type Asset, sentiment } from './data.ts'
 
 export type Holding = { id: string; quantity: number; cost: number; expiry?: string }
-export const conditions = {
-  above: '价格突破 ≥',
-  below: '价格跌破 ≤',
-  rise: '24H 涨幅 ≥',
-  fall: '24H 跌幅 ≤',
-  funding: '单期资金费率 ≤',
-  iv: '期权 IV ≥',
-  fear: '本地情绪指数 ≤',
-  greed: '本地情绪指数 ≥',
+const conditionLabels = {
+  above: ['价格突破 ≥', 'Price ≥'],
+  below: ['价格跌破 ≤', 'Price ≤'],
+  rise: ['24H 涨幅 ≥', '24h gain ≥'],
+  fall: ['24H 跌幅 ≤', '24h change ≤'],
+  funding: ['单期资金费率 ≤', 'Funding rate ≤'],
+  iv: ['期权 IV ≥', 'Option IV ≥'],
+  fear: ['本地情绪指数 ≤', 'Sentiment score ≤'],
+  greed: ['本地情绪指数 ≥', 'Sentiment score ≥'],
+} as const
+export type Condition = keyof typeof conditionLabels
+export const conditions = Object.fromEntries(
+  Object.entries(conditionLabels).map(([k, [zh, english]]) => [k, tr(zh, english)]),
+) as Record<Condition, string>
+
+// Stored alerts are plain text. Only translate the generated part, preserving the user's note.
+export function eventText(text: string) {
+  const index = text.indexOf(' · ')
+  const body = index < 0 ? text : text.slice(0, index)
+  const note = index < 0 ? '' : text.slice(index)
+  for (const [zh, english] of Object.values(conditionLabels)) {
+    const source = en ? zh : english
+    if (!body.includes(source)) continue
+    const message = en
+      ? body
+          .replace(zh, english)
+          .replace('，当前 ', ', now ')
+          .replaceAll(' 分', ' pts')
+          .replaceAll(' 点', ' points')
+      : body
+          .replace(english, zh)
+          .replace(', now ', '，当前 ')
+          .replaceAll(' pts', ' 分')
+          .replaceAll(' points', ' 点')
+    return message + note
+  }
+  return text
 }
-export type Condition = keyof typeof conditions
+
 export type Rule = {
   key: string
   id: string
@@ -74,13 +103,13 @@ export function holdingUnit(a: Asset) {
   if (a.currency && a.currency !== 'USD') return ''
   switch (a.kind) {
     case 'stock':
-      return '股'
+      return tr('股', 'shares')
     case 'option':
-      return a.expiry ? '份' : ''
+      return a.expiry ? tr('份', 'units') : ''
     case 'crypto':
       return a.id
     case 'metal':
-      return a.id.endsWith('/USD') ? '盎司' : ''
+      return a.id.endsWith('/USD') ? tr('盎司', 'oz') : ''
     case 'forex':
       return a.id.endsWith('/USD') ? a.id.split('/')[0] : ''
     default:
@@ -130,16 +159,16 @@ export function readRule(rule: Pick<Rule, 'condition' | 'id' | 'expiry'>, assets
 }
 export function displayValue(c: Condition, value: number | undefined, a?: Asset) {
   if (value == null) return '—'
-  if (isMood(c)) return value + ' 分'
+  if (isMood(c)) return value + tr(' 分', ' pts')
   if (isPrice(c)) {
-    const number = value.toLocaleString('zh-CN', { maximumSignificantDigits: 12 })
+    const number = value.toLocaleString(locale, { maximumSignificantDigits: 12 })
     if (!a) return number
     const currency = a.currency ?? a.id.split('/')[1] ?? 'USD'
     if (a.kind === 'bond') return number + '%'
-    if (a.id === 'DXY') return number + ' 点'
+    if (a.id === 'DXY') return number + tr(' 点', ' points')
     return currency === 'USD' ? '$' + number : number + ' ' + currency
   }
-  return value.toLocaleString('zh-CN', { maximumFractionDigits: c === 'funding' ? 6 : 4 }) + '%'
+  return value.toLocaleString(locale, { maximumFractionDigits: c === 'funding' ? 6 : 4 }) + '%'
 }
 export function evaluateRules(rules: Rule[], assets: Asset[], now: number) {
   const mood = rules.some((r) => r.enabled && isMood(r.condition)) ? sentiment(assets)?.value : undefined
@@ -161,7 +190,7 @@ export function evaluateRules(rules: Rule[], assets: Asset[], now: number) {
       conditions[r.condition] +
       ' ' +
       displayValue(r.condition, r.threshold, a) +
-      '，当前 ' +
+      tr('，当前 ', ', now ') +
       displayValue(r.condition, value, a) +
       (r.note ? ' · ' + r.note : '')
     events.push({ at: now, text })

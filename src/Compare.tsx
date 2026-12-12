@@ -1,3 +1,4 @@
+import { tr, en, locale, localizeServer } from './lang.ts'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { ArrowLeftRight, Crown, Download, Shuffle, X } from 'lucide-react'
@@ -34,7 +35,7 @@ const groups = [
   ['TSLA', 'NVDA', 'PLTR', 'COIN'],
 ]
 const stamp = (at: string) =>
-  new Date(at).toLocaleString('zh-CN', {
+  new Date(at).toLocaleString(locale, {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
@@ -43,11 +44,11 @@ const stamp = (at: string) =>
   })
 function offset(period: Horizon, fraction: number) {
   const minutes = Math.round((periods[period] * (1 - fraction)) / 60000)
-  if (period === '1Y' && minutes) return Math.round(minutes / 1440) + ' 天前'
-  if (!minutes) return '最新'
-  if (minutes % 1440 === 0) return minutes / 1440 + ' 天前'
-  if (minutes % 60 === 0) return minutes / 60 + ' 小时前'
-  return minutes + ' 分前'
+  if (period === '1Y' && minutes) return Math.round(minutes / 1440) + tr(' 天前', 'd ago')
+  if (!minutes) return tr('最新', 'Now')
+  if (minutes % 1440 === 0) return minutes / 1440 + tr(' 天前', 'd ago')
+  if (minutes % 60 === 0) return minutes / 60 + tr(' 小时前', 'h ago')
+  return minutes + tr(' 分前', 'm ago')
 }
 
 // The standalone file contains its own labels and colors even without the app stylesheet.
@@ -57,7 +58,7 @@ function exportChart(svg: SVGSVGElement, assets: Asset[], period: Horizon, simul
   chart.querySelectorAll('polyline').forEach((path) => {
     path.setAttribute('stroke', colors[Number(path.dataset.series)])
   })
-  const width = Math.max(580, svg.viewBox.baseVal.width)
+  const width = Math.max(en ? 740 : 580, svg.viewBox.baseVal.width)
   const height = svg.viewBox.baseVal.height
   const scale = width / svg.viewBox.baseVal.width
   const ns = 'http://www.w3.org/2000/svg'
@@ -66,6 +67,7 @@ function exportChart(svg: SVGSVGElement, assets: Asset[], period: Horizon, simul
   output.setAttribute('width', String(width + 40))
   output.setAttribute('height', String(h))
   output.setAttribute('font-family', 'sans-serif')
+  output.setAttribute('font-size', '14')
   const bg = document.createElementNS(ns, 'rect')
   bg.setAttribute('width', '100%')
   bg.setAttribute('height', '100%')
@@ -82,9 +84,9 @@ function exportChart(svg: SVGSVGElement, assets: Asset[], period: Horizon, simul
   label(
     'Asset Bubble   /   ' +
       period +
-      ' 相对涨跌幅   /   ' +
-      (simulated ? '模拟行情' : '联网报价') +
-      '   /   各自最新报价对齐',
+      tr(' 相对涨跌幅   /   ', ' return   /   ') +
+      (simulated ? tr('模拟行情', 'Simulated data') : tr('联网报价', 'Online data')) +
+      tr('   /   各自最新报价对齐', '   /   Aligned to latest quotes'),
     30,
     '#f3f6fa',
   )
@@ -96,7 +98,9 @@ function exportChart(svg: SVGSVGElement, assets: Asset[], period: Horizon, simul
         '    ' +
         a.at +
         '    ' +
-        (a.changes[period] != null && line(a, period).prices.length >= 2 ? a.source : '无历史曲线'),
+        (a.changes[period] != null && line(a, period).prices.length >= 2
+          ? localizeServer(a.source)
+          : tr('无历史曲线', 'No price history')),
       58 + i * 25,
       colors[i],
     ),
@@ -150,7 +154,10 @@ export function Chart({ assets, period, relative = false, simulated = false }: C
   if (!values.length)
     return (
       <div ref={ref} className="cmp-empty">
-        暂无 {period} 历史曲线，请切换周期或资产。
+        {tr(
+          `暂无 ${period} 历史曲线，请切换周期或资产。`,
+          `No ${period} history. Try a different period or asset.`,
+        )}
       </div>
     )
   const max = Math.max(...values),
@@ -165,7 +172,7 @@ export function Chart({ assets, period, relative = false, simulated = false }: C
     bottom = width > 500 ? 208 : 162
   const x = (f: number) => left + (right - left) * f,
     y = (v: number) => 10 + ((top - v) / (top - low)) * (bottom - 10)
-  const steps = width < 460 ? 2 : 4
+  const steps = right - left < 150 ? 1 : right - left < 365 ? 2 : 4
   const nearest = plotted.map(({ points, asset, color }) => {
     const f = cursor ?? 1
     const p = points.reduce((a, b) => (Math.abs(a.f - f) < Math.abs(b.f - f) ? a : b))
@@ -173,7 +180,7 @@ export function Chart({ assets, period, relative = false, simulated = false }: C
   })
   const readout = nearest
     .map(({ p, asset }) => asset.id + ' ' + format(p.v) + ' ' + stamp(new Date(p.t).toISOString()))
-    .join('，')
+    .join(tr('，', ', '))
   return (
     <div ref={ref} className="cmp-chart">
       <div className="cmp-legend">
@@ -187,7 +194,7 @@ export function Chart({ assets, period, relative = false, simulated = false }: C
           <Button
             variant="ghost"
             icon={<Download size={16} />}
-            label="导出图表"
+            label={tr('导出图表', 'Export chart')}
             onClick={() => {
               if (svg.current) exportChart(svg.current, assets, period, simulated)
             }}
@@ -203,7 +210,11 @@ export function Chart({ assets, period, relative = false, simulated = false }: C
         fontSize={12}
         role="slider"
         tabIndex={0}
-        aria-label={period + (relative ? ' 相对涨跌幅' : ' 价格走势') + '，左右方向键查阅'}
+        aria-label={
+          period +
+          (relative ? tr(' 相对涨跌幅', ' return') : tr(' 价格走势', ' price chart')) +
+          tr('，左右方向键查阅', '. Use left and right arrow keys to explore.')
+        }
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round((cursor ?? 1) * 100)}
@@ -290,7 +301,8 @@ export function Chart({ assets, period, relative = false, simulated = false }: C
       </svg>
       {missing.length > 0 && (
         <p className="cmp-note">
-          {missing.map((e) => e.asset.id).join('、')} 缺少 {period} 历史数据，未绘制曲线。
+          {missing.map((e) => e.asset.id).join(en ? ', ' : '、')}
+          {tr(` 缺少 ${period} 历史数据，未绘制曲线。`, ` omitted because ${period} history is unavailable.`)}
         </p>
       )}
     </div>
@@ -317,7 +329,12 @@ function exportBattle(rows: Asset[], period: Horizon, simulated: boolean, wins: 
     ctx.fillText(text, x, y, max)
   }
   label(
-    'Asset Bubble    /    ' + period + ' 资产 PK    /    ' + (simulated ? '模拟行情' : '联网报价 · 可能延迟'),
+    'Asset Bubble    /    ' +
+      period +
+      tr(' 资产 PK    /    ', ' head-to-head    /    ') +
+      (simulated
+        ? tr('模拟行情', 'Simulated data')
+        : tr('联网报价 · 可能延迟', 'Online data · May be delayed')),
     360,
     37,
     17,
@@ -326,13 +343,16 @@ function exportBattle(rows: Asset[], period: Horizon, simulated: boolean, wins: 
   )
   const spread = duel(rows[0], rows[1], period)
   label(wins + ' ∶ ' + losses, 360, 146, 36, '#fff')
-  label('五周期胜场', 360, 176)
+  label(tr('五周期胜场', 'Wins across five periods'), 360, 176)
   label(
     spread == null
-      ? '当前周期缺少数据'
+      ? tr('当前周期缺少数据', 'No data for this period')
       : spread === 0
-        ? '当前周期持平'
-        : rows[spread > 0 ? 0 : 1].id + ' 领先 ' + Math.abs(spread).toFixed(2) + ' 个百分点',
+        ? tr('当前周期持平', 'Tied for this period')
+        : rows[spread > 0 ? 0 : 1].id +
+          tr(' 领先 ', ' leads by ') +
+          Math.abs(spread).toFixed(2) +
+          tr(' 个百分点', ' pp'),
     360,
     219,
     14,
@@ -351,10 +371,11 @@ function exportBattle(rows: Asset[], period: Horizon, simulated: boolean, wins: 
     label(a.id, x, 132, 21, colors[i], 144)
     label(pct(movement(a, period)), x, 166, 25, '#fff', 158)
     label(price(a), x, 194, 14, '#e3e8ef', 126)
-    label(a.source + ' · ' + stamp(a.at), x, 535, 12, '#b6c2d0', 242)
+    label(localizeServer(a.source), x, 523, 12, '#b6c2d0', 242)
+    label(stamp(a.at), x, 542, 12, '#b6c2d0', 242)
   })
   const metrics: [string, (a: Asset) => string][] = intervals.map((p) => [p, (a) => pct(movement(a, p))])
-  metrics.push(['市值', (a) => money(a.cap)], ['成交额', amount])
+  metrics.push([tr('市值', 'Market cap'), (a) => money(a.cap)], [tr('成交额', 'Traded value'), amount])
   metrics.forEach(([name, format], i) => {
     const y = 285 + i * 35
     ctx.fillStyle = '#2a3340'
@@ -362,11 +383,15 @@ function exportBattle(rows: Asset[], period: Horizon, simulated: boolean, wins: 
     label(name, 360, y)
     rows.forEach((a, j) => label(format(a), j === 0 ? 132 : 588, y, 16, colors[j], 212))
   })
-  label('≈ 为估算值，— 为暂无数据', 360, 535, 12)
+  label(tr('≈ 为估算值，— 为暂无数据', '≈ Estimate · — Unavailable'), 360, 535, 12)
   const link = document.createElement('a')
   link.href = canvas.toDataURL('image/png')
   link.download =
-    'Asset-Bubble-PK-' + rows.map((a) => a.id.replaceAll('/', '-')).join('-') + '-' + period + '.png'
+    tr('Asset-Bubble-PK-', 'Asset-Bubble-Head-to-head-') +
+    rows.map((a) => a.id.replaceAll('/', '-')).join('-') +
+    '-' +
+    period +
+    '.png'
   link.click()
 }
 function Battle({
@@ -392,7 +417,13 @@ function Battle({
         {rows.map((asset, i) => (
           <div className="cmp-side" key={asset.id}>
             <div className="cmp-orb" style={{ color: seriesColor(i) }}>
-              {winner === asset && <Crown className="cmp-crown" size={20} aria-label="本期领先" />}
+              {winner === asset && (
+                <Crown
+                  className="cmp-crown"
+                  size={20}
+                  aria-label={tr('本期领先', 'Leader for this period')}
+                />
+              )}
               <b>{asset.id}</b>
               <Delta v={movement(asset, period)} />
             </div>
@@ -403,21 +434,23 @@ function Battle({
         <div className="cmp-gap" aria-live="polite">
           <strong>VS</strong>
           {d == null ? (
-            '数据不足'
+            tr('数据不足', 'Insufficient data')
           ) : d === 0 ? (
-            '持平'
+            tr('持平', 'Tie')
           ) : (
             <>
-              <b>{(d > 0 ? a : b).id} 领先</b>
+              <b>
+                {(d > 0 ? a : b).id} {tr('领先', 'leads by')}
+              </b>
               <span>
-                {Math.abs(d).toFixed(2)} <span style={{ whiteSpace: 'nowrap' }}>个百分点</span>
+                {Math.abs(d).toFixed(2)} <span style={{ whiteSpace: 'nowrap' }}>{tr('个百分点', 'pp')}</span>
               </span>
             </>
           )}
         </div>
       </div>
       <div className="cmp-head">
-        <strong>五周期动量 · 胜场</strong>
+        <strong>{tr('五周期动量 · 胜场', 'Wins across five periods')}</strong>
         <strong>
           <span style={{ color: seriesColor(0) }}>
             {a.id} {wins}
@@ -429,7 +462,7 @@ function Battle({
         </strong>
         <Button
           variant="ghost"
-          label="导出战报"
+          label={tr('导出战报', 'Export results')}
           icon={<Download size={16} />}
           onClick={() => exportBattle(rows, period, simulated, wins, losses)}
         />
@@ -452,7 +485,10 @@ function Battle({
         ))}
       </div>
       <p className="cmp-note">
-        按各周期涨跌幅计分，平局和缺少报价的周期不计胜场。每列依次为 {a.id} 和 {b.id}。
+        {tr(
+          `按各周期涨跌幅计分，平局和缺少报价的周期不计胜场。每列依次为 ${a.id} 和 ${b.id}。`,
+          `The higher return wins each period. Ties and missing quotes score no points. Each column shows ${a.id} first, then ${b.id}. Differences are in percentage points (pp).`,
+        )}
       </p>
     </>
   )
@@ -485,7 +521,13 @@ export function Compare({ assets, initial, battle, period: initialPeriod, simula
     return (
       <select
         aria-label={
-          current ? (battle ? (i ? '右侧资产' : '左侧资产') : '对比资产 ' + (i + 1)) : '添加对比资产'
+          current
+            ? battle
+              ? i
+                ? tr('右侧资产', 'Right asset')
+                : tr('左侧资产', 'Left asset')
+              : tr('对比资产 ', 'Comparison asset ') + (i + 1)
+            : tr('添加对比资产', 'Add asset to comparison')
         }
         value={current?.id ?? ''}
         onChange={(e) => {
@@ -498,7 +540,7 @@ export function Compare({ assets, initial, battle, period: initialPeriod, simula
           <option value={current.id}>{current.id}</option>
         ) : (
           <option value="" disabled>
-            添加资产
+            {tr('添加资产', 'Add asset')}
           </option>
         )}
         {available.map((a) => (
@@ -509,7 +551,12 @@ export function Compare({ assets, initial, battle, period: initialPeriod, simula
       </select>
     )
   }
-  if (assets.length < 2) return <p className="cmp-empty">需要至少两个有报价的标的才能比较。</p>
+  if (assets.length < 2)
+    return (
+      <p className="cmp-empty">
+        {tr('需要至少两个有报价的标的才能比较。', 'At least two quoted assets are required.')}
+      </p>
+    )
   return (
     <div className="cmp-root">
       <div className="cmp-presets">
@@ -521,13 +568,22 @@ export function Compare({ assets, initial, battle, period: initialPeriod, simula
             </button>
           ))}
         {battle && (
-          <Button variant="ghost" label="随机匹配" icon={<Shuffle size={16} />} onClick={randomize} />
+          <Button
+            variant="ghost"
+            label={tr('随机匹配', 'Random pair')}
+            icon={<Shuffle size={16} />}
+            onClick={randomize}
+          />
         )}
       </div>
       {battle ? (
         <div className="cmp-select">
           {selectAsset(0)}
-          <Action label="交换资产" icon={<ArrowLeftRight />} run={() => setIds([...ids].reverse())} />
+          <Action
+            label={tr('交换资产', 'Swap assets')}
+            icon={<ArrowLeftRight />}
+            run={() => setIds([...ids].reverse())}
+          />
           {selectAsset(1)}
         </div>
       ) : (
@@ -537,7 +593,7 @@ export function Compare({ assets, initial, battle, period: initialPeriod, simula
               key={a.id}
               style={{ color: seriesColor(i) }}
               disabled={rows.length <= 1}
-              aria-label={'移除 ' + a.id}
+              aria-label={tr('移除 ', 'Remove ') + a.id}
               onClick={() => setIds(ids.filter((id) => id !== a.id))}
             >
               {a.id}
@@ -548,12 +604,12 @@ export function Compare({ assets, initial, battle, period: initialPeriod, simula
         </div>
       )}
       <div className="cmp-head">
-        <strong>{battle ? '周期表现' : '相对涨跌幅'}</strong>
+        <strong>{battle ? tr('周期表现', 'Performance') : tr('相对涨跌幅', 'Relative returns')}</strong>
         <Period value={period} set={setPeriod} />
       </div>
       {rows.length < ids.length && (
         <p role="status" className="cmp-note">
-          部分标的暂时缺少报价，请重新选择。
+          {tr('部分标的暂时缺少报价，请重新选择。', 'Some quotes are unavailable. Choose another asset.')}
         </p>
       )}
       {battle ? (
@@ -563,16 +619,18 @@ export function Compare({ assets, initial, battle, period: initialPeriod, simula
       ) : (
         <Chart assets={rows} period={period} relative simulated={simulated} />
       )}
-      <div className="cmp-table" role="region" aria-label="对比数据" tabIndex={0}>
+      <div className="cmp-table" role="region" aria-label={tr('对比数据', 'Comparison data')} tabIndex={0}>
         <table>
           <thead>
             <tr>
-              <th>资产</th>
-              <th>最新价</th>
-              <th>{period} 涨跌</th>
-              <th>市值</th>
-              <th>成交额</th>
-              <th>报价时间</th>
+              <th>{tr('资产', 'Asset')}</th>
+              <th>{tr('最新价', 'Price')}</th>
+              <th>
+                {period} {tr('涨跌', 'change')}
+              </th>
+              <th>{tr('市值', 'Market cap')}</th>
+              <th>{tr('成交额', 'Traded value')}</th>
+              <th>{tr('报价时间', 'Quote time')}</th>
             </tr>
           </thead>
           <tbody>
@@ -594,9 +652,15 @@ export function Compare({ assets, initial, battle, period: initialPeriod, simula
         </table>
       </div>
       <p className="cmp-note">
-        {simulated ? '本地模拟数据' : '联网报价可能延迟'}。各标的按自身最新报价回溯，交易时段可能不同。≈
-        为当日估算成交额，其余为 24H 成交额。— 表示暂无数据。
-        {!battle && '曲线起点均为 0%，最多可比较四项。'}
+        {simulated
+          ? tr('本地模拟数据', 'Simulated data')
+          : tr('联网报价可能延迟', 'Online quotes may be delayed')}
+        {tr(
+          '。各标的按自身最新报价回溯，交易时段可能不同。≈ 为当日估算成交额，其余为 24H 成交额。— 表示暂无数据。',
+          '. Each series ends at its latest quote. Trading hours vary. ≈ marks estimated session value. Other traded values cover 24h. — means data is unavailable.',
+        )}
+        {!battle &&
+          tr('曲线起点均为 0%，最多可比较四项。', ' Each line starts at 0%. Compare up to four assets.')}
       </p>
     </div>
   )

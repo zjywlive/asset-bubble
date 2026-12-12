@@ -101,3 +101,15 @@
     display: none;
   }
 }
+.market-widget > header b,
+.market-widget > header [role='status'] {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.market-widget > header [role='status'] {
+  text-align: right;
+}
+.market-widget > header button,
+.market-widget > header img {
+  flex-shrink: 0;
+}

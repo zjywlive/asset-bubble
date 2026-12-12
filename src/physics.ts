@@ -1,16 +1,22 @@
+import { tr } from './lang.ts'
 import { movement, type Asset, type Interval } from './data.ts'
 
 import { turnover } from './bubbleMetrics.ts'
 
-export const layouts = { free: '自由流体', group: '赛道聚类', split: '多空分层', orbit: '市值星轨' }
+export const layouts = {
+  free: tr('自由流体', 'Free float'),
+  group: tr('赛道聚类', 'Sectors'),
+  split: tr('多空分层', 'Up & down'),
+  orbit: tr('市值星轨', 'Orbit'),
+}
 export type Layout = keyof typeof layouts
 export const sizes = {
-  weight: '规模权重',
-  change: '涨跌幅度',
-  volume: '成交额',
-  oi: '持仓量 OI',
-  turnover: '换手 / IV',
-  equal: '等大',
+  weight: tr('规模权重', 'Market size'),
+  change: tr('涨跌幅度', 'Abs. change'),
+  volume: tr('成交额', 'Volume'),
+  oi: tr('持仓量 OI', 'Open interest'),
+  turnover: tr('换手 / IV', 'Turnover / IV'),
+  equal: tr('等大', 'Equal size'),
 }
 export type Size = keyof typeof sizes
 type Rect = { x: number; y: number; w: number; h: number }
@@ -27,7 +33,7 @@ export type Node = {
   phase: number
   bounds: Rect
 }
-export type Label = { x: number; y: number; title: string }
+export type Label = { x: number; y: number; title: string; width: number }
 export const clamp = (n: number, a: number, b: number) => Math.max(a, Math.min(b, n))
 export function score(a: Asset, period: Interval, size: Size) {
   const c = movement(a, period) ?? 0
@@ -80,12 +86,12 @@ export function arrange(
         ? a.sector
         : layout === 'split'
           ? d == null
-            ? '缺数据'
+            ? tr('缺数据', 'No data')
             : d < 0
-              ? '下跌'
+              ? tr('下跌', 'Losers')
               : d > 0
-                ? '上涨'
-                : '持平'
+                ? tr('上涨', 'Gainers')
+                : tr('持平', 'Flat')
           : ''
     if (!map.has(key)) map.set(key, [])
     map.get(key)!.push(a)
@@ -98,7 +104,7 @@ export function arrange(
       map.delete(key)
       merged.push(...group)
     }
-    map.set('其他赛道', merged)
+    map.set(tr('其他赛道', 'Other sectors'), merged)
   }
   const groups = Array.from(map.values()),
     rects = zones(groups, frame)
@@ -110,7 +116,7 @@ export function arrange(
   for (const [label, group] of map) {
     const box = rects[g++]
     if (label && box.h >= 52) {
-      labels.push({ x: box.x + box.w / 2, y: box.y + 10, title: label })
+      labels.push({ x: box.x + box.w / 2, y: box.y + 10, title: label, width: Math.max(0, box.w - 5) })
       box.y += 28
       box.h -= 30
     }

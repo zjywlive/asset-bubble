@@ -1,4 +1,5 @@
-import { assetBase, readLocal, writeLocal } from './runtime.ts'
+import { tr, en } from './lang.ts'
+import { assetUrl, readLocal, writeLocal } from './runtime.ts'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
@@ -90,7 +91,7 @@ export function Modal({
       <div className="modal">
         <div className="modal-head">
           <h2>{title}</h2>
-          <Action label="关闭" icon={<X />} run={close} />
+          <Action label={tr('关闭', 'Close')} icon={<X />} run={close} />
         </div>
         <div className="modal-body">{children}</div>
       </div>
@@ -142,12 +143,14 @@ export function Picker<T extends string>({
       <button
         className="pick"
         title={label}
-        aria-label={label + '，' + options[value]}
+        aria-label={label + (en ? ', ' : '，') + options[value]}
         aria-expanded={open}
         onClick={() => set(!open)}
       >
         {icon}
-        {['气泡颜色', '气泡标签'].includes(label) && <span className="pick-label">{label.slice(2)}</span>}
+        {['气泡颜色', '气泡标签', 'Bubble color', 'Bubble label'].includes(label) && (
+          <span className="pick-label">{en ? label.slice(7) : label.slice(2)}</span>
+        )}
         {options[value]}
         <ChevronDown size={15} />
       </button>
@@ -173,7 +176,12 @@ export function Picker<T extends string>({
 }
 export function Period<T extends Horizon>({ value, set }: { value: T; set: (k: T) => void }) {
   return (
-    <SegmentedControl className="period" label="涨跌周期" value={value} onChange={(v) => set(v as T)}>
+    <SegmentedControl
+      className="period"
+      label={tr('涨跌周期', 'Change interval')}
+      value={value}
+      onChange={(v) => set(v as T)}
+    >
       {intervals.map((k) => (
         <SegmentedControlItem key={k} value={k} label={k} />
       ))}
@@ -187,7 +195,9 @@ export function Favorite({ a, on, toggle }: { a: Asset; on: boolean; toggle: (id
   return (
     <button
       className={'star ' + (on ? 'saved' : '')}
-      aria-label={(on ? '取消自选 ' : '加入自选 ') + a.id}
+      aria-label={
+        (on ? tr('取消自选 ', 'Remove from watchlist · ') : tr('加入自选 ', 'Add to watchlist · ')) + a.id
+      }
       aria-pressed={on}
       onClick={() => toggle(a.id)}
     >
@@ -198,7 +208,7 @@ export function Favorite({ a, on, toggle }: { a: Asset; on: boolean; toggle: (id
 export const logos: Record<string, string> = Object.fromEntries(
   'AAPL ADBE AMD AMZN AVGO BNB BTC DOGE ETH GOOGL IBM INTC JPM KO MA META MSFT NFLX NVDA ORCL PLTR SOL TSLA V WMT XRP'
     .split(' ')
-    .map((k) => [k, assetBase + 'marks/' + k + '.svg']),
+    .map((k) => [k, assetUrl('marks/' + k + '.svg')]),
 )
 export function Mark({ a }: { a: Asset }) {
   const key = a.id.split(/[- ]/)[0]

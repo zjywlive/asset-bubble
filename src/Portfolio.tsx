@@ -1,3 +1,4 @@
+import { locale, tr } from './lang.ts'
 import { demoBuild, readLocal, writeLocal } from './runtime.ts'
 import { useState, useEffect, useRef, type FormEvent } from 'react'
 import { Button } from '@astryxdesign/core/Button'
@@ -10,6 +11,7 @@ import {
   decodeLedger,
   displayValue,
   evaluateRules,
+  eventText,
   holdingUnit,
   isMood,
   isPrice,
@@ -44,7 +46,10 @@ export function usePortfolio(assets: Asset[], simulated: boolean, monitor = true
     setBooks((current) => current.map((b, i) => (i === mode ? { ...b, ...patch } : b)))
   }
   function notify(text: string, sound: boolean) {
-    setBanner({ mode, text: (simulated ? '模拟预警 · ' : '行情预警 · ') + text })
+    setBanner({
+      mode,
+      text: (simulated ? tr('模拟预警 · ', 'Demo alert · ') : tr('行情预警 · ', 'Market alert · ')) + text,
+    })
     const ctx = audio.current
     if (!sound || !ctx || ctx.state !== 'running') return
     const tone = ctx.createOscillator(),
@@ -75,7 +80,13 @@ export function usePortfolio(assets: Asset[], simulated: boolean, monitor = true
     if (rules === ledger.rules) return
     update({ rules, events: [...events, ...ledger.events].slice(0, 80) })
     if (events.length)
-      notify(events[0].text + (events.length > 1 ? ' 等 ' + events.length + ' 条' : ''), ledger.sound)
+      notify(
+        events[0].text +
+          (events.length > 1
+            ? tr(' 等 ' + events.length + ' 条', ' (+' + (events.length - 1) + ' more)')
+            : ''),
+        ledger.sound,
+      )
   }, [assets, ledger, monitor, stale])
   useEffect(() => {
     if (!ledger.sound) return
@@ -104,7 +115,7 @@ export function usePortfolio(assets: Asset[], simulated: boolean, monitor = true
     unlock,
     test: () => {
       if (ledger.sound) unlock()
-      notify('测试通知，未使用实际报价', ledger.sound)
+      notify(tr('测试通知，未使用实际报价', 'Test alert. No market data was used.'), ledger.sound)
     },
   }
 }
@@ -133,8 +144,13 @@ function difference(value: number, cost: number) {
 function chooseAsset(rows: Asset[], selected: string, set: (id: string) => void) {
   return (
     <label>
-      标的
-      <select aria-label="标的" value={selected} onChange={(e) => set(e.target.value)}>
+      {tr('标的', 'Asset')}
+      <select
+        name="asset"
+        aria-label={tr('标的', 'Asset')}
+        value={selected}
+        onChange={(e) => set(e.target.value)}
+      >
         {rows.map((a) => (
           <option key={a.id} value={a.id}>
             {a.id} · {a.name}
@@ -143,7 +159,7 @@ function chooseAsset(rows: Asset[], selected: string, set: (id: string) => void)
         ))}
         {!selected && (
           <option value="" disabled>
-            暂无可用标的，请重新选择
+            {tr('暂无可用标的，请重新选择', 'Asset unavailable. Choose another asset.')}
           </option>
         )}
       </select>
@@ -181,19 +197,19 @@ function Holdings({ assets, book, open, onViewHoldings }: Props) {
     setCost(existing ? String(existing.cost) : '')
     setFeedback('')
   }
-  function submit(e: FormEvent) {
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
     const quantity = Number(qty),
       avg = cost.trim() ? Number(cost) : (selected?.cost ?? a?.price)
-    if (!a || !avg || !validAmount(quantity) || !validAmount(avg)) {
-      setFeedback('数量和成本均须为正数。')
+    if (!e.currentTarget.checkValidity() || !a || !avg || !validAmount(quantity) || !validAmount(avg)) {
+      setFeedback(tr('数量和成本均须为正数。', 'Enter a positive quantity and unit cost.'))
       return
     }
     const next = { id: a.id, quantity, cost: avg, expiry: a.expiry }
     book.update({ positions: [next, ...book.entries.filter((h) => !sameContract(h, a))] })
     setQty(String(quantity))
     setCost(String(avg))
-    setFeedback(a.id + ' 持仓已更新')
+    setFeedback(a.id + tr(' 持仓已更新', ' position saved.'))
     setUndo([])
   }
   function remove(h?: Holding) {
@@ -208,13 +224,16 @@ function Holdings({ assets, book, open, onViewHoldings }: Props) {
     <>
       <div className="pf-totals">
         <div>
-          持仓市值 · USD<strong>{priced ? usd(total) : '—'}</strong>
+          {tr('持仓市值 · USD', 'Market value · USD')}
+          <strong>{priced ? usd(total) : '—'}</strong>
         </div>
         <div>
-          24H 浮动盈亏<strong>{comparable ? difference(dailyValue, previous) : '—'}</strong>
+          {tr('24H 浮动盈亏', '24h P&L')}
+          <strong>{comparable ? difference(dailyValue, previous) : '—'}</strong>
         </div>
         <div>
-          累计盈亏<strong>{priced ? difference(total, invested) : '—'}</strong>
+          {tr('累计盈亏', 'Total P&L')}
+          <strong>{priced ? difference(total, invested) : '—'}</strong>
         </div>
       </div>
       {priced > 0 && (
@@ -234,12 +253,28 @@ function Holdings({ assets, book, open, onViewHoldings }: Props) {
           </div>
         </div>
       )}
-      {priced < rows.length && <p>未报价或已换月的 {rows.length - priced} 项不计入市值及收益。</p>}
-      {priced > comparable && <p>有 {priced - comparable} 项缺少 24H 基准，未计入该周期盈亏。</p>}
-      <form onSubmit={submit} className="pf-form">
+      {priced < rows.length && (
+        <p>
+          {tr(
+            '未报价或已换月的 ' + (rows.length - priced) + ' 项不计入市值及收益。',
+            'Excluded from market value and P&L due to missing quotes or rolled contracts · ' +
+              (rows.length - priced),
+          )}
+        </p>
+      )}
+      {priced > comparable && (
+        <p>
+          {tr(
+            '有 ' + (priced - comparable) + ' 项缺少 24H 基准，未计入该周期盈亏。',
+            'Excluded from 24h P&L due to missing reference prices · ' + (priced - comparable),
+          )}
+        </p>
+      )}
+      <form noValidate onSubmit={submit} className="pf-form">
         {chooseAsset(available, a?.id ?? '', pick)}
         <label>
-          数量{a ? ' · ' + holdingUnit(a) : ''}
+          {tr('数量', 'Quantity')}
+          {a ? ' · ' + holdingUnit(a) : ''}
           <input
             name="quantity"
             ref={first}
@@ -247,21 +282,21 @@ function Holdings({ assets, book, open, onViewHoldings }: Props) {
             type="number"
             min="0"
             step="any"
-            placeholder="例如 10"
+            placeholder={tr('例如 10', 'e.g. 10')}
             inputMode="decimal"
             value={qty}
             onChange={(e) => setQty(e.target.value)}
           />
         </label>
         <label>
-          平均成本 · USD
+          {tr('平均成本 · USD', 'Avg. cost · USD')}
           <input
             name="cost"
             type="number"
             min="0"
             step="any"
             inputMode="decimal"
-            placeholder={selected ? String(selected.cost) : '按最新价'}
+            placeholder={selected ? String(selected.cost) : tr('按最新价', 'Last price')}
             value={cost}
             onChange={(e) => setCost(e.target.value)}
           />
@@ -270,31 +305,50 @@ function Holdings({ assets, book, open, onViewHoldings }: Props) {
           type="submit"
           isDisabled={!a}
           icon={selected ? <Check /> : <Plus />}
-          label={selected ? '更新持仓' : '加入持仓'}
+          label={selected ? tr('更新持仓', 'Update position') : tr('加入持仓', 'Add position')}
         />
       </form>
       <div className="pf-hint">
         {a && (
           <span>
-            {a.id} 最新价 {price(a)}。
-            {a.kind === 'option' ? '期权按标的份数录入，请先按合约实际乘数换算。' : ''}
+            {a.id} {tr('最新价', 'last price')} {price(a)}
+            {tr('。', '. ')}
+            {a.kind === 'option'
+              ? tr(
+                  '期权按标的份数录入，请先按合约实际乘数换算。',
+                  'For options, multiply the contract count by the contract multiplier to get the number of units. ',
+                )
+              : ''}
           </span>
         )}
-        仅计美元直接报价的多头头寸，成本留空时沿用原成本或按最新价建仓。未计费用、分红或交易时间差。
+        {tr(
+          '仅计美元直接报价的多头头寸，成本留空时沿用原成本或按最新价建仓。未计费用、分红或交易时间差。',
+          'Only long positions quoted in USD are supported. Leave cost blank to keep the existing cost or use the last price for new positions. Calculations exclude fees, dividends and trade timing.',
+        )}
       </div>
       {feedback && <p role="status">{feedback}</p>}
       <div className="pf-line">
-        <h3>我的持仓 · {rows.length}</h3>
+        <h3>
+          {tr('我的持仓 · ', 'Holdings · ')}
+          {rows.length}
+        </h3>
         {onViewHoldings && (
-          <Button label="持仓气泡" icon={<Bubbles />} isDisabled={!priced} onClick={onViewHoldings} />
+          <Button
+            label={tr('持仓气泡', 'View bubbles')}
+            icon={<Bubbles />}
+            isDisabled={!priced}
+            onClick={onViewHoldings}
+          />
         )}
-        {!!rows.length && <Button label="清空持仓" variant="ghost" onClick={() => remove()} />}
+        {!!rows.length && (
+          <Button label={tr('清空持仓', 'Clear positions')} variant="ghost" onClick={() => remove()} />
+        )}
       </div>
       {!!undo.length && (
         <div className="pf-line" role="status">
-          已移除 {undo.length} 项
+          {tr('已移除 ' + undo.length + ' 项', 'Positions removed · ' + undo.length)}
           <Button
-            label="撤销"
+            label={tr('撤销', 'Undo')}
             onClick={() => {
               book.update({ positions: [...book.entries, ...undo] })
               setUndo([])
@@ -303,15 +357,20 @@ function Holdings({ assets, book, open, onViewHoldings }: Props) {
         </div>
       )}
       {!rows.length ? (
-        <p>还没有持仓。选择标的并填写数量，即可跟踪组合盈亏。</p>
+        <p>
+          {tr(
+            '还没有持仓。选择标的并填写数量，即可跟踪组合盈亏。',
+            'Choose an asset and enter a quantity to start tracking your portfolio.',
+          )}
+        </p>
       ) : (
         <div className="pf-list">
           <div className="pf-holding pf-legend" aria-hidden="true">
-            <span>标的</span>
-            <span>数量 / 成本</span>
-            <span>估值 / 权重</span>
-            <span>24H / 累计盈亏</span>
-            <span>操作</span>
+            <span>{tr('标的', 'Asset')}</span>
+            <span>{tr('数量 / 成本', 'Qty / Cost')}</span>
+            <span>{tr('估值 / 权重', 'Value / Weight')}</span>
+            <span>{tr('24H / 累计盈亏', '24h / Total P&L')}</span>
+            <span>{tr('操作', 'Actions')}</span>
           </div>
           {rows.map(({ a, h, value, cost, previous }) => (
             <div className="pf-holding" key={h.id + h.expiry}>
@@ -319,25 +378,35 @@ function Holdings({ assets, book, open, onViewHoldings }: Props) {
                 {a && <Mark a={a} />}
                 <span>
                   <b>{h.id}</b>
-                  <small>{h.expiry ?? a?.name ?? '暂无报价'}</small>
+                  <small>{h.expiry ?? a?.name ?? tr('暂无报价', 'No quote')}</small>
                 </span>
               </button>
               <span>
-                {h.quantity} {a ? holdingUnit(a) : ''}
-                <small>成本 {usd(h.cost)}</small>
+                {h.quantity.toLocaleString(locale, { maximumSignificantDigits: 15 })}{' '}
+                {a ? holdingUnit(a) : ''}
+                <small>
+                  {tr('成本 ', 'Cost ')}
+                  {usd(h.cost)}
+                </small>
               </span>
               <span>
-                {value == null ? '暂无报价' : usd(value)}
-                <small>权重 {value == null ? '—' : fmt((value / total) * 100, 1) + '%'}</small>
+                {value == null ? tr('暂无报价', 'No quote') : usd(value)}
+                <small>
+                  {tr('权重 ', 'Weight ')}
+                  {value == null ? '—' : fmt((value / total) * 100, 1) + '%'}
+                </small>
               </span>
               <span>
-                <span className="pf-mobile-label">24H </span>
+                <span className="pf-mobile-label">{tr('24H ', '24h ')}</span>
                 {value != null && previous != null ? difference(value, previous) : '—'}
-                <small>累计 {value != null ? difference(value, cost) : '—'}</small>
+                <small>
+                  {tr('累计 ', 'Total ')}
+                  {value != null ? difference(value, cost) : '—'}
+                </small>
               </span>
               <div className="pf-actions">
                 <Action
-                  label={'编辑 ' + h.id}
+                  label={tr('编辑 ', 'Edit ') + h.id}
                   disabled={!a}
                   icon={<Pencil />}
                   run={() => {
@@ -345,7 +414,7 @@ function Holdings({ assets, book, open, onViewHoldings }: Props) {
                     first.current?.focus()
                   }}
                 />
-                <Action label={'移除 ' + h.id} icon={<Trash2 />} run={() => remove(h)} />
+                <Action label={tr('移除 ', 'Remove ') + h.id} icon={<Trash2 />} run={() => remove(h)} />
               </div>
             </div>
           ))}
@@ -370,16 +439,25 @@ function Alerts({ assets, book, open }: Props) {
   const isIndex = isMood(kind)
   const metric = readRule({ condition: kind, id: a?.id ?? '', expiry: a?.expiry }, assets, mood)
   const suffix = isIndex
-    ? '分'
+    ? tr('分', 'pts')
     : !isPrice(kind) || a?.kind === 'bond'
       ? '%'
       : a?.id === 'DXY'
-        ? '点'
+        ? tr('点', 'points')
         : (a?.currency ?? a?.id.split('/')[1] ?? 'USD')
-  function submit(e: FormEvent) {
+  function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!target.trim() || !validTarget(kind, Number(target)) || (!isIndex && !a)) {
-      setHint('请检查阈值和标的。')
+    if (
+      !e.currentTarget.checkValidity() ||
+      !target.trim() ||
+      !validTarget(kind, Number(target)) ||
+      (!isIndex && !a)
+    ) {
+      setHint(
+        isIndex
+          ? tr('请输入 0 到 100 之间的阈值。', 'Enter a threshold between 0 and 100.')
+          : tr('请检查阈值和标的。', 'Choose an asset and enter a valid threshold.'),
+      )
       return
     }
     const rule: Rule = {
@@ -392,7 +470,7 @@ function Alerts({ assets, book, open }: Props) {
       note: note.trim(),
     }
     book.update({ rules: [rule, ...rules] })
-    setHint('已添加监控规则')
+    setHint(tr('已添加监控规则', 'Alert added.'))
     setTarget('')
     setNote('')
     setUndo({})
@@ -401,10 +479,11 @@ function Alerts({ assets, book, open }: Props) {
     <>
       <div className="pf-line">
         <h3>
-          监控中 {book.activeCount} / {rules.length}
+          {tr('监控中 ', 'Active ')}
+          {book.activeCount} / {rules.length}
         </h3>
         <Switch
-          label="提示音"
+          label={tr('提示音', 'Sound')}
           value={sound}
           onChange={(v) => {
             if (v) book.unlock()
@@ -412,22 +491,30 @@ function Alerts({ assets, book, open }: Props) {
           }}
         />
         <Button
-          label="测试通知"
+          label={tr('测试通知', 'Test alert')}
           icon={<BellRing />}
           onClick={() => {
             book.test()
-            setHint('已发送本机测试通知')
+            setHint(tr('已发送本机测试通知', 'Test alert sent on this device.'))
           }}
         />
       </div>
       <p>
-        页面打开时随行情检查。首次满足条件即触发，离开后再次进入才能重新触发，每条规则冷却 5
-        分钟。缺失值不触发。
+        {tr(
+          '页面打开时随行情检查。首次满足条件即触发，离开后再次进入才能重新触发，每条规则冷却 5 分钟。缺失值不触发。',
+          'Alerts run while this page is open. Each alert fires when its condition is first met. It can fire again after five minutes if the value leaves and re-enters the range. Missing values never trigger alerts.',
+        )}
       </p>
-      <form className="pf-form pf-ruleform" onSubmit={submit}>
+      <form
+        noValidate
+        className={isIndex ? 'pf-form pf-ruleform pf-index-form' : 'pf-form pf-ruleform'}
+        onSubmit={submit}
+      >
         <label>
-          触发条件
+          {tr('触发条件', 'Condition')}
           <select
+            name="condition"
+            aria-label={tr('触发条件', 'Condition')}
             value={kind}
             onChange={(e) => {
               const next = e.target.value as Condition
@@ -454,7 +541,8 @@ function Alerts({ assets, book, open }: Props) {
             setHint('')
           })}
         <label>
-          阈值 · {suffix}
+          {tr('阈值 · ', 'Threshold · ')}
+          {suffix}
           <input
             name="threshold"
             required
@@ -469,28 +557,34 @@ function Alerts({ assets, book, open }: Props) {
             max={isIndex ? 100 : kind === 'fall' ? 0 : undefined}
             inputMode="decimal"
             step="any"
-            placeholder={kind === 'fall' ? '-5' : '阈值'}
+            placeholder={kind === 'fall' ? '-5' : tr('阈值', 'Threshold')}
             value={target}
             onChange={(e) => setTarget(e.target.value)}
           />
         </label>
         <label>
-          备注
+          {tr('备注', 'Note')}
           <input
             name="note"
             maxLength={60}
             autoComplete="off"
-            placeholder="选填"
+            placeholder={tr('选填', 'Optional')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
         </label>
-        <Button icon={<Plus />} type="submit" label="添加规则" isDisabled={!isIndex && !a} />
+        <Button
+          icon={<Plus />}
+          type="submit"
+          label={tr('添加规则', 'Add alert')}
+          isDisabled={!isIndex && !a}
+        />
       </form>
       <div className="pf-line">
         <span>
-          当前 {displayValue(kind, metric, a)}
-          {metric == null ? ' · 暂无数据' : ''}
+          {tr('当前 ', 'Current ')}
+          {displayValue(kind, metric, a)}
+          {metric == null ? tr(' · 暂无数据', ' · Data unavailable') : ''}
         </span>
         {a &&
           ['above', 'below', 'rise', 'fall'].includes(kind) &&
@@ -511,9 +605,9 @@ function Alerts({ assets, book, open }: Props) {
       {hint && <p role="status">{hint}</p>}
       {(undo.rules || undo.events) && (
         <div className="pf-line" role="status">
-          已移除{undo.rules ? '规则' : '触发记录'}
+          {undo.rules ? tr('已移除规则', 'Alert removed.') : tr('已移除触发记录', 'Alert history cleared.')}
           <Button
-            label="撤销"
+            label={tr('撤销', 'Undo')}
             onClick={() => {
               if (undo.rules) book.update({ rules: [...rules, ...undo.rules] })
               else book.update({ events: [...events, ...(undo.events ?? [])].slice(0, 80) })
@@ -523,7 +617,14 @@ function Alerts({ assets, book, open }: Props) {
         </div>
       )}
       <div className="pf-list">
-        {!rules.length && <p>没有预警规则。设置一个价格或涨跌幅阈值开始监控。</p>}
+        {!rules.length && (
+          <p>
+            {tr(
+              '没有预警规则。设置一个价格或涨跌幅阈值开始监控。',
+              'Set a price or percentage threshold to create your first alert.',
+            )}
+          </p>
+        )}
         {rules.map((rule) => {
           const item = assets.find((a) => sameContract(rule, a))
           return (
@@ -535,12 +636,13 @@ function Alerts({ assets, book, open }: Props) {
                 </button>{' '}
                 {conditions[rule.condition]} {displayValue(rule.condition, rule.threshold, item)}
                 <small>
-                  当前 {displayValue(rule.condition, readRule(rule, assets, mood), item)}
+                  {tr('当前 ', 'Current ')}
+                  {displayValue(rule.condition, readRule(rule, assets, mood), item)}
                   {rule.note ? ' · ' + rule.note : ''}
                 </small>
               </div>
               <Switch
-                label={'启用 ' + rule.id + ' ' + conditions[rule.condition]}
+                label={tr('启用 ', 'Enable ') + rule.id + ' ' + conditions[rule.condition]}
                 isLabelHidden
                 value={rule.enabled}
                 onChange={() =>
@@ -552,7 +654,7 @@ function Alerts({ assets, book, open }: Props) {
                 }
               />
               <Action
-                label={'删除规则 ' + rule.id}
+                label={tr('删除规则 ', 'Remove alert for ') + rule.id}
                 icon={<Trash2 />}
                 run={() => {
                   setUndo({ rules: [rule] })
@@ -564,10 +666,13 @@ function Alerts({ assets, book, open }: Props) {
         })}
       </div>
       <div className="pf-line">
-        <h3>近期触发 · {events.length}</h3>
+        <h3>
+          {tr('近期触发 · ', 'Recent alerts · ')}
+          {events.length}
+        </h3>
         {!!events.length && (
           <Button
-            label="清空记录"
+            label={tr('清空记录', 'Clear history')}
             variant="ghost"
             onClick={() => {
               setUndo({ events })
@@ -577,14 +682,14 @@ function Alerts({ assets, book, open }: Props) {
         )}
       </div>
       {!events.length ? (
-        <p>还没有触发记录。</p>
+        <p>{tr('还没有触发记录。', 'No alerts triggered yet.')}</p>
       ) : (
         events.map((event, i) => (
           <div className="pf-event" key={event.at + '-' + i}>
             <time dateTime={new Date(event.at).toISOString()}>
-              {new Date(event.at).toLocaleString('zh-CN', { hour12: false })}
+              {new Date(event.at).toLocaleString(locale, { hour12: false })}
             </time>
-            {event.text}
+            {eventText(event.text)}
           </div>
         ))
       )}
@@ -596,16 +701,32 @@ export function Portfolio(props: Props) {
   return (
     <div className="pf-root">
       <div className="pf-hint">
-        {simulated ? '模拟行情' : book.stale ? '缓存行情，暂停检查预警' : '联网报价，可能延迟'} ·{' '}
+        {simulated
+          ? tr('模拟行情', 'Simulated data')
+          : book.stale
+            ? tr('缓存行情，暂停检查预警', 'Cached quotes. Alerts paused')
+            : tr('联网报价，可能延迟', 'Online quotes may be delayed')}{' '}
+        ·{' '}
         {demoBuild
-          ? '试用记录保留到页面刷新，请勿填写真实持仓'
+          ? tr(
+              '试用记录保留到页面刷新，请勿填写真实持仓',
+              'Demo entries reset on refresh. Use sample positions only',
+            )
           : book.storageError
-            ? '浏览器存储不可用，仅本次页面有效'
-            : '保存在本机浏览器，联网与模拟记录分开'}
-        。
+            ? tr('浏览器存储不可用，仅本次页面有效', 'Browser storage unavailable. Entries reset on refresh')
+            : tr(
+                '保存在本机浏览器，联网与模拟记录分开',
+                'Saved in this browser. Online and simulated data are kept separate',
+              )}
+        {tr('。', '.')}
       </div>
       {!book.monitor ? (
-        <p role="status">正在连接或数据暂不可用。可在行情设置中手动选择模拟模式。</p>
+        <p role="status">
+          {tr(
+            '正在连接或数据暂不可用。可在行情设置中手动选择模拟模式。',
+            'Waiting for quotes. You can switch to simulated data in market settings.',
+          )}
+        </p>
       ) : mode === 'holdings' ? (
         <Holdings key={String(simulated)} {...props} />
       ) : (

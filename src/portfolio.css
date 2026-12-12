@@ -90,9 +90,13 @@
   padding-block: 16px;
 }
 .pf-ruleform {
-  grid-template-columns: 1.45fr 1.65fr 1.15fr 1fr auto;
+  grid-template-columns: 1.55fr 1.6fr 1.15fr 1fr auto;
+}
+.pf-index-form {
+  grid-template-columns: 1.4fr 1fr 1.6fr auto;
 }
 .pf-form label {
+  grid-template-columns: minmax(0, 1fr);
   display: grid;
   gap: 6px;
   min-width: 0;
@@ -105,7 +109,7 @@
   min-width: 0;
   height: 42px;
   border-radius: 8px;
-  border: 1px solid #35404d;
+  border: 1px solid var(--border);
   display: block;
   font-size: 14px;
   background: var(--bg);
@@ -184,6 +188,14 @@
 .pf-mobile-label {
   display: none;
 }
+@container (min-width: 711px) and (max-width: 800px) {
+  .pf-ruleform:not(.pf-index-form) {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  }
+  .pf-ruleform:not(.pf-index-form) label:nth-child(2) {
+    grid-column: span 2;
+  }
+}
 @container (max-width:710px) {
   .pf-legend {
     display: none;
@@ -194,8 +206,8 @@
   .pf-form {
     grid-template-columns: 1fr 1fr;
   }
-  .pf-form label:first-child:not(.pf-ruleform label),
-  .pf-ruleform > button {
+  .pf-form:not(.pf-ruleform) label:first-child,
+  .pf-ruleform:not(.pf-index-form) > button {
     grid-column: 1/-1;
   }
   .pf-holding {

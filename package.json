@@ -12,6 +12,7 @@
     "build": "vite build",
     "build:demo": "vite build --mode demo --base ./ --outDir dist-demo",
     "preview:demo": "vite preview --outDir dist-demo --host 127.0.0.1",
+    "build:portable": "node scripts/portable.mjs",
     "smoke": "node scripts/smoke.mjs",
     "start": "node server/index.mjs",
     "check": "tsc --noEmit && node --check server/index.mjs && node --check server/context.mjs && node --check server/external.mjs && node --check server/market.mjs && node --check server/news.mjs && node --check server/scenario.mjs",

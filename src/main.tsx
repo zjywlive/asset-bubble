@@ -1,8 +1,10 @@
-import { demoBuild, writeLocal } from './runtime.ts'
+import { tr, en, locale, language, switchLanguage, sectorLabel, localizeServer } from './lang.ts'
+import { demoBuild, portable, writeLocal } from './runtime.ts'
 import { createRoot } from 'react-dom/client'
 import { useEffect, useLayoutEffect, useMemo, useState, useRef } from 'react'
 import { Theme } from '@astryxdesign/core/theme'
 import { InternationalizationProvider } from '@astryxdesign/core/i18n'
+import english from '@astryxdesign/core/locales/en.generated.js'
 import zhCN from '@astryxdesign/core/locales/zh-CN.generated.js'
 import { neutralTheme } from '@astryxdesign/theme-neutral/built'
 import { Button } from '@astryxdesign/core/Button'
@@ -172,7 +174,7 @@ function Ticker({
             {online && headlines[i] && (
               <a target="_blank" rel="noreferrer" href={headlines[i].url}>
                 <Radio size={14} />
-                {headlines[i].source} · {headlines[i].title}
+                {localizeServer(headlines[i].source)} · {headlines[i].title}
               </a>
             )}
           </span>
@@ -254,14 +256,15 @@ function App() {
   const isField = tab === 'bubble' || tab === 'both'
   const LayoutIcon = layoutIcons[prefs.layout]
   const current = assets.find((a) => a.id === focus)
-  const paramsUrl = new URL(location.pathname, location.origin)
+  const paramsUrl = new URL(location.pathname, location.href)
+  if (en || initial.has('lang') || demoBuild) paramsUrl.searchParams.set('lang', language)
   if (tab !== 'bubble') paramsUrl.searchParams.set('view', tab)
   if (filter.scope !== 'all') paramsUrl.searchParams.set('market', filter.scope)
   const share = paramsUrl.href
   if (section) paramsUrl.searchParams.set('settings', section)
   if (panel === 'detail' && focus) paramsUrl.searchParams.set('asset', focus)
   useEffect(() => {
-    history.replaceState(history.state, '', paramsUrl.href)
+    if (!portable) history.replaceState(history.state, '', paramsUrl.href)
   }, [paramsUrl.href])
   useEffect(() => {
     function back() {
@@ -290,7 +293,7 @@ function App() {
     setPanel(null)
   }
   function route(s: Section | null) {
-    if (!section && s) history.pushState({ settings: true }, '', paramsUrl.href)
+    if (!portable && !section && s) history.pushState({ settings: true }, '', paramsUrl.href)
     close()
     setDrawer(false)
     setSection(s)
@@ -494,7 +497,9 @@ function App() {
       return
     }
     if (!replay(visible, p, 1).length) {
-      notify('所选资产缺少这一周期的历史曲线')
+      notify(
+        tr('所选资产缺少这一周期的历史曲线', 'No price history for this interval. Try another time range.'),
+      )
       return
     }
     unlock('replay')
@@ -528,45 +533,58 @@ function App() {
   function apply(v: Preset) {
     go(v.tab)
     change(display({ ...prefs, ...v }))
-    update({ scope: v.scope, sector: v.sector, mixed: v.mixed, direction: v.direction })
-    notify('已应用「' + v.name + '」')
+    update({ scope: v.scope, sector: sectorLabel(v.sector), mixed: v.mixed, direction: v.direction })
+    notify(tr('已应用「' + v.name + '」', 'Applied “' + v.name + '”'))
   }
   const poster = async () => {
     if (!scene.current) return
     try {
       await exportPoster(
         scene.current,
-        scopes[filter.scope as keyof typeof scopes] + ' · ' + p + (playback == null ? '' : ' · 历史回放'),
-        status + ' · ' + quotes.stamp.toLocaleString('zh-CN'),
+        scopes[filter.scope as keyof typeof scopes] +
+          ' · ' +
+          p +
+          (playback == null ? '' : tr(' · 历史回放', ' · Historical replay')),
+        status + ' · ' + quotes.stamp.toLocaleString(locale),
       )
     } catch {
-      notify('海报导出失败，请稍后再试')
+      notify(tr('海报导出失败，请稍后再试', 'Could not export the poster. Try again.'))
     }
   }
   const controls = [
-    ['时光回放', Clapperboard, startReplay, playback != null],
-    ['弹射洗牌', Shuffle, () => mix((v) => v + 1)],
-    ['磁力光标', Magnet, () => change({ magnet: !prefs.magnet }), prefs.magnet],
-    ['气泡音效', prefs.sound ? Volume2 : VolumeX, () => change({ sound: !prefs.sound }), prefs.sound],
-    ['飘屏弹幕', MessageSquareText, () => change({ ticker: !prefs.ticker }), prefs.ticker],
+    [tr('时光回放', 'Replay'), Clapperboard, startReplay, playback != null],
+    [tr('弹射洗牌', 'Shuffle'), Shuffle, () => mix((v) => v + 1)],
+    [tr('磁力光标', 'Magnetic cursor'), Magnet, () => change({ magnet: !prefs.magnet }), prefs.magnet],
     [
-      '爆破演示',
+      tr('气泡音效', 'Bubble sounds'),
+      prefs.sound ? Volume2 : VolumeX,
+      () => change({ sound: !prefs.sound }),
+      prefs.sound,
+    ],
+    [
+      tr('飘屏弹幕', 'Scrolling ticker'),
+      MessageSquareText,
+      () => change({ ticker: !prefs.ticker }),
+      prefs.ticker,
+    ],
+    [
+      tr('爆破演示', 'Burst demo'),
       Bomb,
       () => {
         demoBurst.current = true
         pop((v) => v + 1)
       },
     ],
-    ['缩小', Minus, () => zoomBy(-0.15)],
-    ['重置视角', Crosshair, () => zoomBy(0)],
-    ['放大', Plus, () => zoomBy(0.15)],
-    ['导出海报', Camera, poster],
+    [tr('缩小', 'Zoom out'), Minus, () => zoomBy(-0.15)],
+    [tr('重置视角', 'Reset zoom'), Crosshair, () => zoomBy(0)],
+    [tr('放大', 'Zoom in'), Plus, () => zoomBy(0.15)],
+    [tr('导出海报', 'Export poster'), Camera, poster],
   ] as const
   return (
     <Theme theme={neutralTheme} mode={theme}>
       <div className={'app-shell' + (immersive ? ' is-zen' : '') + (mini ? ' is-mini' : '')}>
         <a className="skip" href={section ? '#prefs' : '#market'}>
-          跳到主要内容
+          {tr('跳到主要内容', 'Skip to main content')}
         </a>
         {!immersive && (
           <Navigation
@@ -591,10 +609,13 @@ function App() {
         <div className="app-right">
           {mobile && !immersive && (
             <header className="mobile-top">
-              <Action label="打开导航" icon={<Menu />} run={() => setDrawer(true)} />
+              <Action label={tr('打开导航', 'Open navigation')} icon={<Menu />} run={() => setDrawer(true)} />
               <Brand heading={!section} />
-              <Action label="搜索资产" icon={<Lens />} run={() => show('search')} />
-              <Action label="设置" icon={<Settings2 />} run={() => route('display')} />
+              <button className="language-toggle" lang={en ? 'zh-CN' : 'en'} onClick={switchLanguage}>
+                {en ? '中文' : 'EN'}
+              </button>
+              <Action label={tr('搜索资产', 'Search assets')} icon={<Lens />} run={() => show('search')} />
+              <Action label={tr('设置', 'Settings')} icon={<Settings2 />} run={() => route('display')} />
             </header>
           )}
           {section && (
@@ -640,26 +661,33 @@ function App() {
                   <Star size={32} />
                   <h2>
                     {filter.scope === 'star' && !stars.length
-                      ? '还没有自选资产'
+                      ? tr('还没有自选资产', 'Your watchlist is empty')
                       : filter.scope === 'holdings'
-                        ? '暂无可显示的持仓'
-                        : '当前筛选下没有资产'}
+                        ? tr('暂无可显示的持仓', 'No holdings to display')
+                        : tr('当前筛选下没有资产', 'No matching assets')}
                   </h2>
                   <p>
                     {filter.scope === 'star'
-                      ? '点击气泡或搜索资产，用星标加入自选。'
-                      : '可以切换市场或重置筛选。'}
+                      ? tr(
+                          '点击气泡或搜索资产，用星标加入自选。',
+                          'Open a bubble or search for an asset, then select the star.',
+                        )
+                      : tr('可以切换市场或重置筛选。', 'Switch markets or reset the filters.')}
                   </p>
                   <div className="inline">
                     <Button
-                      label="查看全部市场"
+                      label={tr('查看全部市场', 'View all markets')}
                       onClick={() => {
                         update(baseFilter)
                         route(null)
                       }}
                     />
                     <Button
-                      label={filter.scope === 'holdings' ? '管理持仓' : '搜索资产'}
+                      label={
+                        filter.scope === 'holdings'
+                          ? tr('管理持仓', 'Manage holdings')
+                          : tr('搜索资产', 'Search assets')
+                      }
                       onClick={() => show(filter.scope === 'holdings' ? 'holdings' : 'search')}
                     />
                   </div>
@@ -679,7 +707,7 @@ function App() {
                               more={() => show('radar')}
                             />
                           )}
-                          <div className="edges" aria-label="气泡边数">
+                          <div className="edges" aria-label={tr('气泡边数', 'Bubble shapes')}>
                             {edges.map((k, i) => (
                               <button
                                 key={k}
@@ -720,21 +748,25 @@ function App() {
                             unlock('burst')
                             report(id)
                             notify(
-                              (demoBurst.current ? '爆破演示 · ' : '跌幅穿越 −10% · ') + id + '　查看详情',
+                              (demoBurst.current
+                                ? tr('爆破演示 · ', 'Burst demo · ')
+                                : tr('跌幅穿越 −10% · ', 'Crossed −10% · ')) +
+                                id +
+                                tr('　查看详情', ' · View details'),
                             )
                             demoBurst.current = false
                           }}
                         />
                         {immersive && (
                           <div className="zen-exit">
-                            <Action label="退出沉浸" icon={<Minimize />} run={zen} />
+                            <Action label={tr('退出沉浸', 'Exit focus mode')} icon={<Minimize />} run={zen} />
                           </div>
                         )}
                       </div>
                       {playback != null && (
                         <div className="replay">
                           <Action
-                            label={playing ? '暂停回放' : '继续回放'}
+                            label={playing ? tr('暂停回放', 'Pause replay') : tr('继续回放', 'Resume replay')}
                             icon={playing ? <Pause /> : <Play />}
                             run={() => {
                               if (playback >= 100) seek(0)
@@ -742,10 +774,10 @@ function App() {
                             }}
                           />
                           <span>
-                            {p} 回放 · {playback}%
+                            {p} {tr('回放', 'replay')} · {playback}%
                           </span>
                           <input
-                            aria-label="回放进度"
+                            aria-label={tr('回放进度', 'Replay progress')}
                             type="range"
                             min="0"
                             max="100"
@@ -756,16 +788,17 @@ function App() {
                             }}
                           />
                           <small>
-                            有历史记录 {shown.length}/{replayBase.length} · 详情为当前报价
+                            {tr('有历史记录', 'With history')} {shown.length}/{replayBase.length} ·{' '}
+                            {tr('详情为当前报价', 'Details show current quotes')}
                           </small>
-                          <Action label="结束回放" run={stopReplay} icon={<X />} />
+                          <Action label={tr('结束回放', 'End replay')} run={stopReplay} icon={<X />} />
                         </div>
                       )}
                       {!immersive && (
                         <div className="dock">
                           <div className="inline group mapping">
                             <Picker
-                              label="气泡布局"
+                              label={tr('气泡布局', 'Bubble layout')}
                               icon={<LayoutIcon />}
                               value={prefs.layout}
                               options={layouts}
@@ -773,7 +806,7 @@ function App() {
                             />
                             <div className="opt-size">
                               <Picker
-                                label="气泡大小"
+                                label={tr('气泡大小', 'Bubble size')}
                                 icon={<Layers3 />}
                                 value={prefs.size}
                                 options={sizes}
@@ -782,7 +815,7 @@ function App() {
                             </div>
                             <div className="opt-color">
                               <Picker
-                                label="气泡颜色"
+                                label={tr('气泡颜色', 'Bubble color')}
                                 icon={<Palette />}
                                 value={prefs.color}
                                 options={colors}
@@ -791,7 +824,7 @@ function App() {
                             </div>
                             <div className="opt-label">
                               <Picker
-                                label="气泡标签"
+                                label={tr('气泡标签', 'Bubble label')}
                                 icon={<Tag />}
                                 value={prefs.labels}
                                 options={labels}
@@ -800,9 +833,15 @@ function App() {
                             </div>
                           </div>
                           {pages > 1 && (
-                            <div className="pager" aria-label={'当前页显示 ' + visible.length + ' 个标的'}>
+                            <div
+                              className="pager"
+                              aria-label={tr(
+                                '当前页显示 ' + visible.length + ' 个标的',
+                                visible.length + ' assets on this page',
+                              )}
+                            >
                               <Action
-                                label="上一页"
+                                label={tr('上一页', 'Previous page')}
                                 icon={<ChevronLeft />}
                                 disabled={!index}
                                 run={() => setPage(index - 1)}
@@ -811,7 +850,7 @@ function App() {
                                 {index + 1} / {pages}
                               </span>
                               <Action
-                                label="下一页"
+                                label={tr('下一页', 'Next page')}
                                 icon={<ChevronRight />}
                                 disabled={index === pages - 1}
                                 run={() => setPage(index + 1)}
@@ -824,13 +863,19 @@ function App() {
                                 <Action label={label} icon={<Icon />} run={run} active={active} />
                               </div>
                             ))}
-                            <Action label="画布工具" icon={<Ellipsis />} run={() => show('chart')} />
                             <Action
-                              label={paused ? '播放动画' : '暂停动画'}
+                              label={tr('画布工具', 'Chart tools')}
+                              icon={<Ellipsis />}
+                              run={() => show('chart')}
+                            />
+                            <Action
+                              label={
+                                paused ? tr('播放动画', 'Play animation') : tr('暂停动画', 'Pause animation')
+                              }
                               icon={paused ? <Play /> : <Pause />}
                               run={animate}
                             />
-                            <Action label="沉浸模式" icon={<Maximize />} run={zen} />
+                            <Action label={tr('沉浸模式', 'Focus mode')} icon={<Maximize />} run={zen} />
                           </div>
                         </div>
                       )}
@@ -866,7 +911,7 @@ function App() {
               {book.notice || toast}
             </button>
             <Action
-              label="关闭通知"
+              label={tr('关闭通知', 'Dismiss notification')}
               icon={<X />}
               run={() => {
                 book.dismiss()
@@ -901,7 +946,7 @@ function App() {
             {panel === 'search' && <Search assets={assets} period={p} open={open} />}
             {panel === 'detail' &&
               (quotes.loading && simulated ? (
-                <p role="status">正在获取公开报价…</p>
+                <p role="status">{tr('正在获取公开报价…', 'Loading public quotes…')}</p>
               ) : current ? (
                 <Details
                   key={current.id}
@@ -924,11 +969,11 @@ function App() {
                   hide={(id) => {
                     change({ hidden: Array.from(new Set([...prefs.hidden, id])) })
                     close()
-                    notify('已屏蔽 ' + id + '，可在设置中恢复')
+                    notify(tr('已屏蔽 ' + id + '，可在设置中恢复', id + ' hidden. Restore it in Settings.'))
                   }}
                 />
               ) : (
-                <p>此标的暂时没有可用报价。</p>
+                <p>{tr('此标的暂时没有可用报价。', 'No quote is available for this asset.')}</p>
               ))}
             {(panel === 'compare' || panel === 'battle') && (
               <Compare
@@ -991,31 +1036,36 @@ function App() {
               <div className="settings">
                 <div className="options">
                   <label>
-                    大小
-                    <Option name="大小" options={sizes} value={prefs.size} set={(size) => change({ size })} />
+                    {tr('大小', 'Size')}
+                    <Option
+                      name={tr('大小', 'Size')}
+                      options={sizes}
+                      value={prefs.size}
+                      set={(size) => change({ size })}
+                    />
                   </label>
                   <label>
-                    颜色
+                    {tr('颜色', 'Color')}
                     <Option
-                      name="颜色"
+                      name={tr('颜色', 'Color')}
                       options={colors}
                       value={prefs.color}
                       set={(color) => change({ color })}
                     />
                   </label>
                   <label>
-                    标签
+                    {tr('标签', 'Label')}
                     <Option
-                      name="标签"
+                      name={tr('标签', 'Label')}
                       options={labels}
                       value={prefs.labels}
                       set={(labels) => change({ labels })}
                     />
                   </label>
                   <label>
-                    形状
+                    {tr('形状', 'Shape')}
                     <Option
-                      name="形状"
+                      name={tr('形状', 'Shape')}
                       options={shapes}
                       value={prefs.shape}
                       set={(shape) => change({ shape })}
@@ -1034,11 +1084,11 @@ function App() {
                     >
                       <Icon />
                       {label}
-                      {label === '重置视角' ? ' ' + Math.round(zoom * 100) + '%' : ''}
+                      {label === tr('重置视角', 'Reset zoom') ? ' ' + Math.round(zoom * 100) + '%' : ''}
                     </button>
                   ))}
                 </div>
-                <Button label="更多气泡设置" onClick={() => route('chart')} />
+                <Button label={tr('更多气泡设置', 'More bubble settings')} onClick={() => route('chart')} />
               </div>
             )}
           </Modal>
@@ -1047,8 +1097,10 @@ function App() {
     </Theme>
   )
 }
+document.documentElement.lang = locale
+document.title = tr('Asset Bubble · 全球资产气泡图', 'Asset Bubble · Global market map')
 createRoot(document.getElementById('root')!).render(
-  <InternationalizationProvider locale="zh-CN" messages={{ 'zh-CN': zhCN }}>
+  <InternationalizationProvider locale={en ? 'en' : 'zh-CN'} messages={{ 'zh-CN': zhCN, en: english }}>
     {!demoBuild && location.pathname === '/widget' ? <Widget /> : <App />}
   </InternationalizationProvider>,
 )

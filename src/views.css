@@ -494,3 +494,29 @@ html[data-theme='light'] .vw-tile:hover {
     margin-top: 3px;
   }
 }
+.vw-sector h3 {
+  min-height: 36px;
+  height: auto;
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.vw-sector h3 > span {
+  white-space: nowrap;
+}
+.vw-rank:not(.vw-compact) .vw-price small {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+  margin-top: 2px;
+}
+@container (max-width: 405px) {
+  .vw-legend > span:last-child {
+    margin-left: auto;
+  }
+  .vw-legend {
+    gap: 3px 8px;
+  }
+  .vw-legend i {
+    width: 10px;
+  }
+}

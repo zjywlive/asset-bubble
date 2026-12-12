@@ -730,7 +730,7 @@ nav.rail.mini {
 }
 @container canvas (max-width:350px) {
   .dock .pick svg:first-child,
-  .instruments .action[aria-label='沉浸模式'] {
+  .instruments > .action:last-child {
     display: none;
   }
   .dock .pick {
@@ -948,5 +948,84 @@ html[data-theme='light'] .ticker a {
 @media (max-width: 780px) {
   .sector-paging {
     display: none;
+  }
+}
+.language-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: var(--muted);
+  border-radius: 7px;
+  padding: 0 7px;
+  min-width: 38px;
+  height: 32px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.language-toggle:hover {
+  color: var(--text);
+  background: var(--lift);
+}
+html[lang='en-US'] .dock .pick-label {
+  text-transform: capitalize;
+}
+html[lang='en-US'] .rail .astryx-side-nav-item {
+  font-size: 14px;
+}
+html[lang='en-US'] .market-widget .tag {
+  font-size: 11px;
+}
+@media (max-width: 780px) {
+  .overview .language-toggle {
+    display: none;
+  }
+  .mobile-top .language-toggle {
+    height: 44px;
+  }
+  html[lang='en-US'] .mobile-top .brand {
+    font-size: 16px;
+    gap: 6px;
+  }
+}
+@media (max-width: 420px) {
+  .foot-source {
+    min-width: 0;
+    max-width: 45%;
+  }
+  .foot-source span {
+    min-width: 0;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+  .mobile-top .brand {
+    font-size: 16px;
+    gap: 5px;
+  }
+  .mobile-top .language-toggle {
+    padding: 0 4px;
+  }
+}
+@media (max-width: 355px) {
+  .mobile-top .brand img {
+    display: none;
+  }
+  .mobile-top {
+    padding-inline: 4px;
+    gap: 0;
+  }
+}
+@container canvas (max-width:1190px) {
+  html[lang='en-US'] .dock .pick {
+    gap: 3px;
+    padding-inline: 7px;
+  }
+}
+@container canvas (max-width:380px) {
+  html[lang='en-US'] .dock .pick {
+    padding-inline: 4px;
+    font-size: 12px;
+    gap: 3px;
   }
 }

@@ -1,43 +1,53 @@
+import { tr } from './lang.ts'
 import { readLocal } from './runtime.ts'
 import { intervals, markets, type Interval } from './data.ts'
 import { layouts, sizes, type Layout, type Size } from './physics.ts'
 import type { BubbleColor } from './bubbleMetrics.ts'
 export const units = {
-  USD: '美元 USD',
-  CNY: '人民币 CNY',
-  JPY: '日元 JPY',
-  GBP: '英镑 GBP',
-  EUR: '欧元 EUR',
-  CAD: '加元 CAD',
+  USD: tr('美元 USD', 'US dollar (USD)'),
+  CNY: tr('人民币 CNY', 'Yuan (CNY)'),
+  JPY: tr('日元 JPY', 'Yen (JPY)'),
+  GBP: tr('英镑 GBP', 'Pound (GBP)'),
+  EUR: tr('欧元 EUR', 'Euro (EUR)'),
+  CAD: tr('加元 CAD', 'Canadian dollar (CAD)'),
 }
 export const shapes = {
-  circle: '圆形',
-  '999': '999 边',
-  '99': '99 边',
-  '9': '九边形',
-  '8': '八边形',
-  '7': '七边形',
-  '6': '六边形',
-  '5': '五边形',
-  square: '四边形',
-  triangle: '三角形',
+  circle: tr('圆形', 'Circle'),
+  '999': tr('999 边', '999 sides'),
+  '99': tr('99 边', '99 sides'),
+  '9': tr('九边形', 'Nonagon'),
+  '8': tr('八边形', 'Octagon'),
+  '7': tr('七边形', 'Heptagon'),
+  '6': tr('六边形', 'Hexagon'),
+  '5': tr('五边形', 'Pentagon'),
+  square: tr('四边形', 'Square'),
+  triangle: tr('三角形', 'Triangle'),
 }
 export const edges = ['circle', '999', '99', '9', '8', '7', '6', '5', 'square', 'triangle'] as const
-export const colors = { change: '涨跌幅', funding: '资金费率', turnover: '换手 / IV', neutral: '中性' }
+export const colors = {
+  change: tr('涨跌幅', 'Change'),
+  funding: tr('资金费率', 'Funding'),
+  turnover: tr('换手 / IV', 'Turnover / IV'),
+  neutral: tr('中性', 'Neutral'),
+}
 export const labels = {
-  change: '涨跌幅',
-  price: '当前价格',
-  cap: '总市值',
-  volume: '成交额',
-  turnover: '换手 / IV',
-  funding: '资金费率',
-  rank: '规模排名',
+  change: tr('涨跌幅', 'Change'),
+  price: tr('当前价格', 'Price'),
+  cap: tr('总市值', 'Market cap'),
+  volume: tr('成交额', 'Volume'),
+  turnover: tr('换手 / IV', 'Turnover / IV'),
+  funding: tr('资金费率', 'Funding'),
+  rank: tr('规模排名', 'Size rank'),
 }
 export const tools = ['compare', 'battle', 'sentiment', 'scenario', 'brief', 'news'] as const
 export type Tool = (typeof tools)[number]
 export type Tab = 'bubble' | 'heat' | 'rank' | 'both'
-export const scopes = { ...markets, holdings: '持仓' }
-export const directions = { all: '全部涨跌', up: '只看上涨', down: '只看下跌' }
+export const scopes = { ...markets, holdings: tr('持仓', 'Holdings') }
+export const directions = {
+  all: tr('全部涨跌', 'All moves'),
+  up: tr('只看上涨', 'Gainers'),
+  down: tr('只看下跌', 'Losers'),
+}
 export type Display = {
   period: Interval
   layout: Layout
@@ -125,7 +135,7 @@ export function validPref(k: keyof Prefs, v: unknown) {
 }
 export function cleanPrefs(obj: unknown, strict = false): Prefs {
   if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
-    if (strict) throw Error('偏好格式错误')
+    if (strict) throw Error(tr('偏好格式错误', 'Invalid preferences'))
     return defaults
   }
   const out = { ...defaults }
@@ -133,7 +143,7 @@ export function cleanPrefs(obj: unknown, strict = false): Prefs {
     if (!Object.hasOwn(obj, key)) continue
     const v = (obj as Record<string, unknown>)[key]
     if (validPref(key, v)) Object.assign(out, { [key]: v })
-    else if (strict) throw Error('设置值无效 · ' + key)
+    else if (strict) throw Error(tr('设置值无效 · ', 'Invalid setting · ') + key)
   }
   return out
 }
@@ -160,7 +170,7 @@ export function isPreset(v: unknown): v is Preset {
   )
 }
 export function parseBackup(text: string) {
-  if (text.length > 200000) throw Error('文件过大')
+  if (text.length > 200000) throw Error(tr('文件过大', 'File too large'))
   const doc = JSON.parse(text)
   if (
     doc?.format !== 'asset-bubble/v2' ||
@@ -169,7 +179,7 @@ export function parseBackup(text: string) {
     doc.views.length > 40 ||
     !doc.views.every(isPreset)
   )
-    throw Error('请选择 Asset Bubble 的设置备份')
+    throw Error(tr('请选择 Asset Bubble 的设置备份', 'Choose an Asset Bubble backup'))
   return {
     preferences: cleanPrefs(doc.preferences, true),
     stars: doc.stars as string[],

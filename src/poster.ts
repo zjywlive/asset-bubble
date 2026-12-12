@@ -1,9 +1,11 @@
+import { tr } from './lang.ts'
 /** Paint a local PNG from the visible chart. No DOM serialization, remote images or uploads. */
 export async function exportPoster(el: HTMLElement, title: string, status: string): Promise<void> {
   await document.fonts.ready
   const bounds = el.getBoundingClientRect()
   const orbs = Array.from(el.querySelectorAll<HTMLElement>('.orb-frame'))
-  if (!bounds.width || !bounds.height || !orbs.length) throw Error('当前没有可导出的气泡')
+  if (!bounds.width || !bounds.height || !orbs.length)
+    throw Error(tr('当前没有可导出的气泡', 'There are no visible bubbles to export.'))
   const width = Math.max(360, bounds.width)
   const height = bounds.height + 144
   const scale = Math.min(3, 3000 / width, 3200 / height)
@@ -11,7 +13,7 @@ export async function exportPoster(el: HTMLElement, title: string, status: strin
   canvas.width = Math.round(width * scale)
   canvas.height = Math.round(height * scale)
   const c = canvas.getContext('2d')
-  if (!c) throw Error('无法创建海报')
+  if (!c) throw Error(tr('无法创建海报', 'Unable to create a poster.'))
   c.scale(scale, scale)
   c.fillStyle = '#080b10'
   c.fillRect(0, 0, width, height)
@@ -31,7 +33,12 @@ export async function exportPoster(el: HTMLElement, title: string, status: strin
     const r = label.getBoundingClientRect()
     c.fillStyle = '#adbac9'
     c.font = '500 12px Figtree, sans-serif'
-    c.fillText(label.innerText, r.left - bounds.left + r.width / 2, r.top - bounds.top + r.height / 2)
+    c.fillText(
+      label.innerText,
+      r.left - bounds.left + r.width / 2,
+      r.top - bounds.top + r.height / 2,
+      r.width,
+    )
   }
   for (const orb of orbs) {
     const rect = orb.getBoundingClientRect()
@@ -114,7 +121,7 @@ export async function exportPoster(el: HTMLElement, title: string, status: strin
     c.restore()
   }
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve))
-  if (!blob) throw Error('生成图片失败')
+  if (!blob) throw Error(tr('生成图片失败', 'Image export failed.'))
   const link = document.createElement('a')
   link.href = URL.createObjectURL(blob)
   link.download = 'Asset-Bubble-' + new Date().toISOString().slice(0, 10) + '.png'

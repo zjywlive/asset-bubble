@@ -415,3 +415,33 @@
     width: 100%;
   }
 }
+:lang(en).scn-root .scn-choices {
+  gap: 2px 10px;
+}
+:lang(en).scn-root .scn-choices button {
+  font-size: 13px;
+}
+.scn-actions,
+.scn-breadth,
+.scn-stats,
+.scn-result {
+  min-width: 0;
+}
+.scn-ranking button {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+@container (max-width: 480px) {
+  :lang(en).scn-root .scn-input {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :lang(en).scn-root .scn-input button {
+    width: 100%;
+  }
+  :lang(en).scn-root .scn-sliders {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :lang(en).scn-root .scn-breadth button {
+    margin-left: 0;
+  }
+}

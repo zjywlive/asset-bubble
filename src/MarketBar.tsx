@@ -1,3 +1,4 @@
+import { en, locale, switchLanguage, tr } from './lang.ts'
 import { useLayoutEffect, useRef, useState } from 'react'
 import {
   Globe2,
@@ -34,10 +35,10 @@ export function Overview({
   const mood = flowMood(assets, s ?? undefined)
   const notes = s
     ? [
-        ['加密总市值', money(s.cap)],
-        ['24H 成交', money(s.volume)],
-        ['BTC 占比', s.btcShare == null ? '—' : s.btcShare.toFixed(1) + '%'],
-        ['ETH 占比', s.ethShare == null ? '—' : s.ethShare.toFixed(1) + '%'],
+        [tr('加密总市值', 'Crypto cap'), money(s.cap)],
+        [tr('24H 成交', '24H volume'), money(s.volume)],
+        [tr('BTC 占比', 'BTC share'), s.btcShare == null ? '—' : s.btcShare.toFixed(1) + '%'],
+        [tr('ETH 占比', 'ETH share'), s.ethShare == null ? '—' : s.ethShare.toFixed(1) + '%'],
       ]
     : []
   return (
@@ -54,25 +55,36 @@ export function Overview({
         ) : (
           <span>
             <Activity size={16} />
-            {quotes.simulated ? '模拟数据 · 不代表实际行情' : '正在读取市场概览…'}
+            {quotes.simulated
+              ? tr('模拟数据 · 不代表实际行情', 'Simulated data · Illustrative prices only')
+              : tr('正在读取市场概览…', 'Loading market overview…')}
           </span>
         )}
       </div>
       {mood && (
-        <button className="mood-short" onClick={() => show('sentiment')} title="加密资金情绪 · 查看计算口径">
+        <button
+          className="mood-short"
+          onClick={() => show('sentiment')}
+          title={tr('加密资金情绪 · 查看计算口径', 'Crypto sentiment · View methodology')}
+        >
           <span aria-hidden style={{ '--portion': mood.value / 100 } as React.CSSProperties} />
           {mood.value} {mood.label}
         </button>
       )}
+      <button className="language-toggle" lang={en ? 'zh-CN' : 'en'} onClick={switchLanguage}>
+        {en ? '中文' : 'EN'}
+      </button>
       <button
         className="source"
         onClick={source}
-        aria-label={'行情来源，' + quotes.status}
-        title="查看来源与刷新设置"
+        aria-label={tr('行情来源，', 'Data source, ') + quotes.status}
+        title={tr('查看来源与刷新设置', 'Data sources and refresh settings')}
       >
         <i className={quotes.simulated || quotes.failure || quotes.snap?.errors.length ? 'warn' : ''} />
         {quotes.status}
-        {quotes.connected && <Radio aria-label="部分现货实时" size={14} />}
+        {quotes.connected && (
+          <Radio aria-label={tr('部分现货实时', 'Live updates for selected spot pairs')} size={14} />
+        )}
         <ChevronDown size={13} />
       </button>
     </div>
@@ -126,7 +138,7 @@ export function MarketBar({ prefs, filter, update, setP, market, show }: BarProp
   return (
     <>
       <div className="filters">
-        <div className="markets" role="group" aria-label="选择市场">
+        <div className="markets" role="group" aria-label={tr('选择市场', 'Choose a market')}>
           {entries.map(([k, label]) => (
             <button
               key={k}
@@ -144,20 +156,31 @@ export function MarketBar({ prefs, filter, update, setP, market, show }: BarProp
         </div>
         <div className="period-row">
           <Period value={prefs.period} set={setP} />
-          <Action icon={<SlidersHorizontal />} label="筛选资产" active={active} run={() => show('filter')} />
-          <Action icon={<Plus />} label="保存视图" run={() => show('views')} />
+          <Action
+            icon={<SlidersHorizontal />}
+            label={tr('筛选资产', 'Filter assets')}
+            active={active}
+            run={() => show('filter')}
+          />
+          <Action icon={<Plus />} label={tr('保存视图', 'Save view')} run={() => show('views')} />
         </div>
       </div>
       {prefs.showSectors && (
         <div className="sector-bar">
-          <div ref={strip} onScroll={measure} className="sector-scroll" role="group" aria-label="赛道涨跌">
+          <div
+            ref={strip}
+            onScroll={measure}
+            className="sector-scroll"
+            role="group"
+            aria-label={tr('赛道涨跌', 'Sector performance')}
+          >
             {([['', market], ...parts.entries()] as [string, Asset[]][]).map(([k, group]) => (
               <button
                 key={k}
                 aria-pressed={k === sector}
                 onClick={() => update({ ...filter, sector: k === sector ? '' : k })}
               >
-                {k || '全部赛道'}
+                {k || tr('全部赛道', 'All sectors')}
                 <Delta v={breadth(group, prefs.period).avg} />
               </button>
             ))}
@@ -166,8 +189,8 @@ export function MarketBar({ prefs, filter, update, setP, market, show }: BarProp
             <div className="sector-paging">
               <button
                 type="button"
-                title="上一组赛道"
-                aria-label="上一组赛道"
+                title={tr('上一组赛道', 'Previous sectors')}
+                aria-label={tr('上一组赛道', 'Previous sectors')}
                 disabled={!scroll.before}
                 onClick={() => browse(-1)}
               >
@@ -175,8 +198,8 @@ export function MarketBar({ prefs, filter, update, setP, market, show }: BarProp
               </button>
               <button
                 type="button"
-                title="下一组赛道"
-                aria-label="下一组赛道"
+                title={tr('下一组赛道', 'Next sectors')}
+                aria-label={tr('下一组赛道', 'Next sectors')}
                 disabled={!scroll.after}
                 onClick={() => browse(1)}
               >
@@ -205,15 +228,15 @@ export function FilterPanel({
 }) {
   const [value, set] = useState(current)
   const sectors = Object.fromEntries([
-    ['', '全部赛道'],
+    ['', tr('全部赛道', 'All sectors')],
     ...Array.from(new Set(available.map((a) => a.sector))).map((v) => [v, v]),
   ])
   return (
     <div className="settings">
       <label>
-        市场范围
+        {tr('市场范围', 'Market')}
         <Option
-          name="市场范围"
+          name={tr('市场范围', 'Market')}
           options={scopes as Record<string, string>}
           value={value.scope}
           set={(scope) => set({ ...value, scope, sector: '' })}
@@ -221,7 +244,7 @@ export function FilterPanel({
       </label>
       {value.scope === 'all' && (
         <>
-          <h3>混排市场</h3>
+          <h3>{tr('混排市场', 'Included markets')}</h3>
           <div className="mixed">
             {mixedKinds.map((k) => (
               <button
@@ -244,9 +267,9 @@ export function FilterPanel({
       )}
       {value.scope === current.scope && value.mixed === current.mixed && (
         <label>
-          细分赛道
+          {tr('细分赛道', 'Sector')}
           <Option
-            name="细分赛道"
+            name={tr('细分赛道', 'Sector')}
             options={sectors}
             value={value.sector}
             set={(sector) => set({ ...value, sector })}
@@ -254,17 +277,20 @@ export function FilterPanel({
         </label>
       )}
       <label>
-        涨跌方向
+        {tr('涨跌方向', 'Direction')}
         <Option
-          name="涨跌方向"
+          name={tr('涨跌方向', 'Direction')}
           options={directions}
           value={value.direction}
           set={(direction) => set({ ...value, direction })}
         />
       </label>
       <div className="spread">
-        <Button label="重置筛选" onClick={() => set({ ...baseFilter, scope: current.scope })} />
-        <Button label="应用筛选" variant="primary" onClick={() => apply(value)} />
+        <Button
+          label={tr('重置筛选', 'Reset filters')}
+          onClick={() => set({ ...baseFilter, scope: current.scope })}
+        />
+        <Button label={tr('应用筛选', 'Apply filters')} variant="primary" onClick={() => apply(value)} />
       </div>
     </div>
   )
@@ -286,10 +312,12 @@ export function Status({
   return (
     <footer>
       <div className="breadth">
-        <span className="total">{rows.length} 个标的</span>
+        <span className="total">
+          {rows.length} {tr('个标的', rows.length === 1 ? 'asset' : 'assets')}
+        </span>
         <span className="gain">
           <ArrowUpRight />
-          上涨 {up}
+          {tr('上涨', 'Up')} {up}
         </span>
         <span className="ratio">
           <i style={{ width: (up / (rows.length || 1)) * 100 + '%' }} />
@@ -297,18 +325,18 @@ export function Status({
         </span>
         <span className="loss">
           <ArrowDownRight />
-          下跌 {down}
+          {tr('下跌', 'Down')} {down}
         </span>
         <span className="flat">
-          持平 {flat}
-          {missing > 0 && ' · 缺值 ' + missing}
+          {tr('持平', 'Flat')} {flat}
+          {missing > 0 && tr(' · 缺值 ', ' · Missing ') + missing}
         </span>
       </div>
       <button className="foot-source" onClick={source}>
         <span className={summary ? 'only-small' : ''}>{quotes.status}</span>
         <span className="wide-time">
-          {quotes.simulated ? '演示时间' : '快照时间'}{' '}
-          {quotes.stamp.toLocaleTimeString('zh-CN', { hour12: false })}
+          {quotes.simulated ? tr('演示时间', 'Demo') : tr('快照时间', 'Snapshot')}{' '}
+          {quotes.stamp.toLocaleTimeString(locale, { hour12: false })}
         </span>
         <ChevronRight size={14} />
       </button>

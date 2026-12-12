@@ -1,3 +1,4 @@
+import { tr, locale, localizeServer } from './lang.ts'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { type Asset, type Candle, type Horizon, periods, price } from './data.ts'
 
@@ -21,6 +22,7 @@ export function useCandles(a: Asset, period: Horizon, simulated: boolean): Histo
   const requested =
     !simulated &&
     !a.source.startsWith('自定义 · ') &&
+    !a.source.startsWith('Custom · ') &&
     (!embedded?.length || (a.kind === 'perp' && (period === '1Y' || period === '1H')))
   const url = '/api/candles?' + new URLSearchParams({ id: a.id, period })
   const [result, setResult] = useState<{ key: string; data: History }>()
@@ -39,7 +41,11 @@ export function useCandles(a: Asset, period: Horizon, simulated: boolean): Histo
         data = await response.json()
         if (!Array.isArray(data.candles)) throw Error()
       } catch {
-        data = { candles: [], source: '', errors: ['K 线暂时无法加载，请稍后重试。'] }
+        data = {
+          candles: [],
+          source: '',
+          errors: [tr('K 线暂时无法加载，请稍后重试。', 'Could not load candles. Try again later.')],
+        }
       }
       if (!controller.signal.aborted) setResult({ key, data })
     }
@@ -52,7 +58,7 @@ export function useCandles(a: Asset, period: Horizon, simulated: boolean): Histo
 
 const stamp = (time: number, short: boolean) =>
   new Date(time).toLocaleString(
-    'zh-CN',
+    locale,
     short ? { hour: '2-digit', minute: '2-digit', hour12: false } : { month: '2-digit', day: '2-digit' },
   )
 
@@ -73,8 +79,12 @@ export function Candles({ a, period, history }: { a: Asset; period: Horizon; his
     return (
       <div className="cmp-empty" ref={ref} role="status">
         {!history
-          ? '正在获取 K 线…'
-          : history.errors?.[0] || '暂无当前周期的开高低收数据，请切换周期或查看折线。'}
+          ? tr('正在获取 K 线…', 'Loading candles…')
+          : localizeServer(history.errors?.[0] ?? '') ||
+            tr(
+              '暂无当前周期的开高低收数据，请切换周期或查看折线。',
+              'No OHLC data for this period. Try another period or switch to the line chart.',
+            )}
       </div>
     )
   const short = period === '1H' || period === '24H'
@@ -89,14 +99,14 @@ export function Candles({ a, period, history }: { a: Asset; period: Horizon; his
   const y = (p: number) => (high === low ? 102 : 10 + ((high - p) / (high - low)) * 184)
   const cur = Math.min(selected ?? candles.length - 1, candles.length - 1)
   const bar = candles[cur]
-  const time = new Date(bar.time).toLocaleString('zh-CN', { hour12: false })
+  const time = new Date(bar.time).toLocaleString(locale, { hour12: false })
   const labels = [
-    ['开', bar.open],
-    ['高', bar.high],
-    ['低', bar.low],
-    ['收', bar.close],
+    [tr('开', 'Open'), bar.open],
+    [tr('高', 'High'), bar.high],
+    [tr('低', 'Low'), bar.low],
+    [tr('收', 'Close'), bar.close],
   ] as const
-  const readout = labels.map(([label, value]) => label + ' ' + price(a, value)).join('，')
+  const readout = labels.map(([label, value]) => label + ' ' + price(a, value)).join(tr('，', ', '))
   const ticks = [
     ...new Set([0, ...(width > 420 ? [Math.floor(candles.length / 2)] : []), candles.length - 1]),
   ]
@@ -118,7 +128,7 @@ export function Candles({ a, period, history }: { a: Asset; period: Horizon; his
           </span>
         ))}
         <small>
-          {time} · {history?.source}
+          {time} · {localizeServer(history?.source ?? '')}
         </small>
       </div>
       <svg
@@ -128,7 +138,13 @@ export function Candles({ a, period, history }: { a: Asset; period: Horizon; his
         height={225}
         tabIndex={0}
         role="slider"
-        aria-label={period + ' K 线，使用方向键查看每根 K 线'}
+        aria-label={
+          period +
+          tr(
+            ' K 线，使用方向键查看每根 K 线',
+            ' candlestick chart. Use the arrow keys to inspect individual candles.',
+          )
+        }
         aria-valuemin={1}
         aria-valuemax={candles.length}
         aria-valuenow={cur + 1}

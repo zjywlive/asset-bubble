@@ -307,7 +307,7 @@
 .set-edit-grid,
 .options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
 }
 .options label,
@@ -319,6 +319,8 @@
 }
 .modal .set-edit-grid select,
 .modal .options select {
+  min-width: 0;
+  max-width: 100%;
   width: 100%;
 }
 .mixed,
@@ -351,6 +353,10 @@
   .theme-choices button {
     padding-inline: 9px;
   }
+  .pref-row:has(.backup-actions),
+  .pref-row:has(.theme-choices) {
+    flex-wrap: wrap;
+  }
   .pref-row {
     gap: 12px;
   }
@@ -379,6 +385,8 @@
     font-size: 20px;
   }
   .pref-saved {
+    margin-left: auto;
+    text-align: right;
     font-size: 12px;
   }
   .pref-grid {
@@ -432,6 +440,7 @@
   .pref-row.wide .pref-copy {
     flex: none;
   }
+  .pref-row:has(select) .pref-copy,
   .pref-row:has(.theme-choices) .pref-copy,
   .pref-row:has(.astryx-slider) .pref-copy {
     flex-basis: 100%;
@@ -442,12 +451,15 @@
     gap: 5px;
   }
   .theme-choices button {
+    min-width: 0;
     flex: 1;
     gap: 6px;
     min-height: 44px;
     padding-inline: 5px;
   }
   .color-choices button {
+    min-width: 0;
+    white-space: normal;
     padding: 8px 4px;
   }
   .color-choices button span {
@@ -463,7 +475,7 @@
     font-size: 13px;
   }
   .pref-row select {
-    width: 42%;
+    width: 100%;
     min-height: 44px;
     padding-inline: 6px;
   }
@@ -508,5 +520,35 @@
   }
   .pref-links {
     overflow: auto;
+  }
+}
+.pref-row > .theme-choices,
+.backup-actions,
+.pref-copy h3 button,
+.custom-tools input {
+  flex-shrink: 0;
+}
+.pref-title,
+.pref-scroll > .spread,
+.view-editor > .spread {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pref-row,
+.source-lines span,
+.view-editor small {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 390px) {
+  .set-edit-grid,
+  .modal .options {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .theme-choices button {
+    gap: 4px;
+    padding-inline: 3px;
+  }
+  .pref-row:has(.theme-choices) .theme-choices svg {
+    width: 14px;
   }
 }

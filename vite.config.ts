@@ -1,5 +1,27 @@
 import { defineConfig } from 'vite'
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  plugins:
+    mode === 'demo'
+      ? [
+          {
+            name: 'static-demo',
+            transformIndexHtml(html: string) {
+              return html
+                .replace('lang="zh-CN"', 'lang="en"')
+                .replace(
+                  '<head>',
+                  `<head>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'" />`,
+                )
+                .replace(/<title>.*?<\/title>/, '<title>Asset Bubble · Interactive market demo</title>')
+                .replace(
+                  /<meta name="description"[^>]*>/,
+                  '<meta name="description" content="Explore eight markets with interactive bubbles, heatmaps and charts. This demo uses simulated prices." />',
+                )
+            },
+          },
+        ]
+      : [],
   build: {
     rolldownOptions: {
       onwarn(warn, emit) {
@@ -30,4 +52,4 @@ export default defineConfig({
       },
     },
   },
-})
+}))

@@ -1,3 +1,4 @@
+import { en, tr, locale, localizeServer } from './lang.ts'
 import { demoBuild } from './runtime.ts'
 import { useEffect, useState } from 'react'
 import { Slider } from '@astryxdesign/core/Slider'
@@ -19,7 +20,7 @@ type NewsResult = {
   items: { title: string; url: string; source: string; at: string }[]
   errors: string[]
 }
-const date = new Intl.DateTimeFormat('zh-CN', {
+const date = new Intl.DateTimeFormat(locale, {
   year: 'numeric',
   month: '2-digit',
   day: '2-digit',
@@ -27,7 +28,18 @@ const date = new Intl.DateTimeFormat('zh-CN', {
   minute: '2-digit',
   hourCycle: 'h23',
 })
-const source = (simulated: boolean) => (simulated ? '模拟行情' : '联网报价 · 可能延迟')
+const source = (simulated: boolean) =>
+  simulated ? tr('模拟行情', 'Simulated quotes') : tr('联网报价 · 可能延迟', 'Online quotes · may be delayed')
+
+function breadthCounts({ up, flat, down, missing }: ReturnType<typeof breadth>) {
+  return tr(
+    `上涨 ${up}　持平 ${flat}　下跌 ${down}　缺失 ${missing}`,
+    `Up ${up} · Flat ${flat} · Down ${down} · Missing ${missing}`,
+  )
+}
+function groupCounts({ up, flat, down }: ReturnType<typeof breadth>) {
+  return tr(`${up} 涨　${flat} 平　${down} 跌`, `${up} up · ${flat} flat · ${down} down`)
+}
 
 function Gauge({
   mood,
@@ -42,7 +54,10 @@ function Gauge({
     <div
       className="ins-gauge"
       role="img"
-      aria-label={label + '情绪指数 ' + mood.value + ' 分，' + mood.label}
+      aria-label={tr(
+        `${label}情绪指数 ${mood.value} 分，${mood.label}`,
+        `${label} sentiment score ${mood.value} of 100, ${mood.label}`,
+      )}
     >
       <svg viewBox="0 0 220 126" aria-hidden="true">
         <path
@@ -87,8 +102,8 @@ function Gauge({
         </text>
       </svg>
       <div className="ins-band ins-note">
-        <span>0 恐惧</span>
-        <span>100 贪婪</span>
+        <span>{tr('0 恐惧', '0 Fear')}</span>
+        <span>{tr('100 贪婪', '100 Greed')}</span>
       </div>
     </div>
   )
@@ -162,19 +177,26 @@ function History({ data }: { data: Indicators }) {
   const point = values[idx]
   const x = (i: number) => (i / (values.length - 1)) * 596 + 12
   const signs = values.filter((v) => v.flow != null && v.value < 25)
+  const inflows = signs.filter((v) => v.flow! > 0).length
   return (
     <section>
-      <h3>近 30 日情绪与资金流</h3>
+      <h3>{tr('近 30 日情绪与资金流', 'Sentiment and fund flows · 30 days')}</h3>
       <div className="ins-band ins-note">
         <span>{point.day}</span>
         <span style={{ color: '#ffcb70' }}>F&amp;G {point.value}</span>
-        <span>ETF 日净流估算 {amount(point.flow)}</span>
+        <span>
+          {tr('ETF 日净流估算 ', 'Est. daily ETF flow ')}
+          {amount(point.flow)}
+        </span>
       </div>
       <svg
         className="ins-history"
         viewBox="0 0 620 166"
         role="slider"
-        aria-label="按日期查看恐惧指数与现货 ETF 净流"
+        aria-label={tr(
+          '按日期查看恐惧指数与现货 ETF 净流',
+          'Explore Fear & Greed and spot ETF net flows by date',
+        )}
         aria-valuemin={0}
         aria-valuemax={values.length - 1}
         aria-valuenow={idx}
@@ -224,8 +246,10 @@ function History({ data }: { data: Indicators }) {
         <span>{values.at(-1)!.day}</span>
       </div>
       <p className="ins-note">
-        上方为 Alternative.me 指数，下方为样本 ETF 估算净流。仅按双方有数的日期统计，F&amp;G 低于 25 的{' '}
-        {signs.length} 天中有 {signs.filter((v) => v.flow! > 0).length} 天录得净流入。空白表示无共同披露。
+        {tr(
+          `上方为 Alternative.me 指数，下方为样本 ETF 估算净流。仅按双方有数的日期统计，F&G 低于 25 的 ${signs.length} 天中有 ${inflows} 天录得净流入。空白表示无共同披露。`,
+          `The line shows the Alternative.me index. Bars show estimated net flows for the sampled ETFs. The funds saw net inflows on ${inflows} of ${signs.length} days with both data series and an index below 25. Gaps indicate missing reports.`,
+        )}
       </p>
     </section>
   )
@@ -234,16 +258,24 @@ function Funds({ data }: { data: Indicators }) {
   if (!data.funds?.length) return null
   return (
     <section>
-      <h3>现货 ETF 持仓变化 · {data.etfDate}</h3>
-      <div className="ins-table" tabIndex={0} role="region" aria-label="现货 ETF 估算净流">
+      <h3>
+        {tr('现货 ETF 持仓变化 · ', 'Spot ETF holdings · ')}
+        {data.etfDate}
+      </h3>
+      <div
+        className="ins-table"
+        tabIndex={0}
+        role="region"
+        aria-label={tr('现货 ETF 估算净流', 'Estimated net flows for spot ETFs')}
+      >
         <table>
           <thead>
             <tr>
-              <th>代码</th>
-              <th>资产</th>
-              <th>日净流</th>
-              <th>近 5 期</th>
-              <th>管理规模</th>
+              <th>{tr('代码', 'Ticker')}</th>
+              <th>{tr('资产', 'Asset')}</th>
+              <th>{tr('日净流', 'Daily net flow')}</th>
+              <th>{tr('近 5 期', 'Last 5 reports')}</th>
+              <th>{tr('管理规模', 'AUM')}</th>
             </tr>
           </thead>
           <tbody>
@@ -260,8 +292,10 @@ function Funds({ data }: { data: Indicators }) {
         </table>
       </div>
       <p className="ins-note">
-        XOOMAR
-        根据发行方公布的持币变化折算美元净流，只统计五只基金共同披露的完整日期。未包括其他产品，并非全市场申赎额。
+        {tr(
+          'XOOMAR 根据发行方公布的持币变化折算美元净流，只统计五只基金共同披露的完整日期。未包括其他产品，并非全市场申赎额。',
+          'XOOMAR estimates net flows in USD from changes in reported holdings. This sample covers only dates when all five funds reported. Other funds are excluded.',
+        )}
       </p>
     </section>
   )
@@ -273,11 +307,27 @@ function Sandbox({ ratio: breadthRatio, data }: { ratio: number; data?: Indicato
   const result = flowScore(f, etf * 1e6, usd * 1e6, breadthRatio)
   return (
     <details className="ins-sandbox">
-      <summary>情绪推演 · 假设得分 {result.value} / 100</summary>
-      <p className="ins-note">滑杆仅用于本次试算，不修改行情或早报。缺少外部数据时以中性值起步。</p>
-      <Slider label="假设 F&G" min={0} max={100} value={f} onChange={setF} valueDisplay="text" width="100%" />
+      <summary>
+        {tr('情绪推演 · 假设得分 ', 'What-if score · ')}
+        {result.value} / 100
+      </summary>
+      <p className="ins-note">
+        {tr(
+          '滑杆仅用于本次试算，不修改行情或早报。缺少外部数据时以中性值起步。',
+          'Sliders affect only this estimate. Quotes and the daily brief stay unchanged. Missing inputs start at neutral values.',
+        )}
+      </p>
       <Slider
-        label="ETF 日净流（百万美元）"
+        label={tr('假设 F&G', 'Fear & Greed scenario')}
+        min={0}
+        max={100}
+        value={f}
+        onChange={setF}
+        valueDisplay="text"
+        width="100%"
+      />
+      <Slider
+        label={tr('ETF 日净流（百万美元）', 'Daily ETF net flow ($M)')}
         min={-Math.max(1000, Math.abs(etf))}
         max={Math.max(1000, Math.abs(etf))}
         value={etf}
@@ -286,7 +336,7 @@ function Sandbox({ ratio: breadthRatio, data }: { ratio: number; data?: Indicato
         width="100%"
       />
       <Slider
-        label="稳定币 7 日市值变化（百万美元）"
+        label={tr('稳定币 7 日市值变化（百万美元）', '7-day change in stablecoin market cap ($M)')}
         min={-Math.max(6000, Math.abs(usd))}
         max={Math.max(6000, Math.abs(usd))}
         value={usd}
@@ -299,7 +349,11 @@ function Sandbox({ ratio: breadthRatio, data }: { ratio: number; data?: Indicato
 }
 function MarketMood({ assets, simulated, data, open }: Omit<Props, 'mode'> & { data?: Indicators }) {
   const [market, setMarket] = useState(simulated ? 'all' : 'crypto')
-  const groups: Record<string, string> = { crypto: '加密资金', stock: '美股期权', all: '全市场' }
+  const groups: Record<string, string> = {
+    crypto: tr('加密资金', 'Crypto'),
+    stock: tr('美股期权', 'US stocks'),
+    all: tr('全市场', 'All markets'),
+  }
   const crypto = market === 'crypto',
     stock = market === 'stock'
   const rows = assets.filter((a) => (crypto ? a.kind === 'crypto' : stock ? a.kind === 'stock' : true))
@@ -311,26 +365,42 @@ function MarketMood({ assets, simulated, data, open }: Omit<Props, 'mode'> & { d
   const mood = adjusted || risk || sentiment(rows)
   const factors = adjusted
     ? [
-        ['传统 F&G', '50%', 'Alternative.me · ' + data?.fearAt],
-        ['样本 ETF 估算净流', '26%', amount(data?.etfFlow) + ' · ' + data?.etfDate],
-        ['稳定币市值变化', '14%', amount(data?.stableNet) + ' · 7D'],
-        ['加密现货上涨占比', '10%', (today.ratio * 100).toFixed(1) + '%'],
+        [tr('传统 F&G', 'Fear & Greed'), '50%', 'Alternative.me · ' + data?.fearAt],
+        [
+          tr('样本 ETF 估算净流', 'Estimated ETF net flows'),
+          '26%',
+          amount(data?.etfFlow) + ' · ' + data?.etfDate,
+        ],
+        [tr('稳定币市值变化', 'Stablecoin market cap change'), '14%', amount(data?.stableNet) + ' · 7D'],
+        [tr('加密现货上涨占比', 'Share of spot assets up'), '10%', (today.ratio * 100).toFixed(1) + '%'],
       ]
     : risk
       ? [
-          ['美股上涨占比', '40%', (today.ratio * 100).toFixed(1) + '%'],
-          ['个股成交 P/C', '38%', ratio(data?.equityPutCall) + ' · Cboe ' + data?.putCallDate],
-          ['科技七巨头相对黄金', '22%', risk.diff.toFixed(2) + ' 个百分点'],
+          [tr('美股上涨占比', 'Share of US stocks up'), '40%', (today.ratio * 100).toFixed(1) + '%'],
+          [
+            tr('个股成交 P/C', 'Equity put/call ratio'),
+            '38%',
+            ratio(data?.equityPutCall) + ' · Cboe ' + data?.putCallDate,
+          ],
+          [
+            tr('科技七巨头相对黄金', 'Magnificent Seven vs. gold'),
+            '22%',
+            risk.diff.toFixed(2) + tr(' 个百分点', ' pp'),
+          ],
         ]
       : [
-          ['24H 上涨占比', '50%', today.avg == null ? '—' : (today.ratio * 100).toFixed(1) + '%'],
-          ['24H 平均涨跌', '30%', pct(today.avg)],
-          ['7D 平均涨跌', '20%', pct(week.avg)],
+          [
+            tr('24H 上涨占比', 'Share up in 24h'),
+            '50%',
+            today.avg == null ? '—' : (today.ratio * 100).toFixed(1) + '%',
+          ],
+          [tr('24H 平均涨跌', 'Mean 24h return'), '30%', pct(today.avg)],
+          [tr('7D 平均涨跌', 'Mean 7d return'), '20%', pct(week.avg)],
         ]
   return (
     <div className="ins-stack">
       <div className="ins-band">
-        <SegmentedControl size="sm" label="市场范围" value={market} onChange={setMarket}>
+        <SegmentedControl size="sm" label={tr('市场范围', 'Market')} value={market} onChange={setMarket}>
           {Object.entries(groups).map(([k, label]) => (
             <SegmentedControlItem key={k} label={label} value={k} />
           ))}
@@ -345,12 +415,12 @@ function MarketMood({ assets, simulated, data, open }: Omit<Props, 'mode'> & { d
               <div className="ins-band ins-note">
                 <b>
                   {adjusted
-                    ? '本地资金情绪'
+                    ? tr('本地资金情绪', 'Flow-adjusted sentiment')
                     : risk
-                      ? '本地风险偏好'
+                      ? tr('本地风险偏好', 'Risk appetite')
                       : stock
-                        ? '美股广度评分'
-                        : '本地广度评分'}
+                        ? tr('美股广度评分', 'US market breadth score')
+                        : tr('本地广度评分', 'Market breadth score')}
                 </b>
                 {crypto && data?.fear != null && (
                   <span style={{ color: '#ffcb70' }}>F&amp;G {data.fear} · Alternative.me</span>
@@ -362,9 +432,16 @@ function MarketMood({ assets, simulated, data, open }: Omit<Props, 'mode'> & { d
                 <div key={name}>
                   <div className="ins-band">
                     <span>
-                      {name} <small>权重 {w}</small>
+                      {name}{' '}
+                      <small>
+                        {tr('权重 ', 'Weight ')}
+                        {w}
+                      </small>
                     </span>
-                    <b>{mood.scores[i]} 分</b>
+                    <b>
+                      {mood.scores[i]}
+                      {tr(' 分', ' / 100')}
+                    </b>
                   </div>
                   <div className="ins-track">
                     <i
@@ -380,33 +457,54 @@ function MarketMood({ assets, simulated, data, open }: Omit<Props, 'mode'> & { d
             </div>
           </div>
           <div className="ins-band">
-            <b>24H 市场广度</b>
-            <span>
-              上涨 {today.up}　持平 {today.flat}　下跌 {today.down}　缺失 {today.missing}
-            </span>
+            <b>{tr('24H 市场广度', '24h market breadth')}</b>
+            <span>{breadthCounts(today)}</span>
           </div>
         </>
       ) : (
-        <p>所选市场暂无 24H 数据。</p>
+        <p>{tr('所选市场暂无 24H 数据。', 'No 24h data for this market.')}</p>
       )}
       <p className="ins-note">
         {adjusted
-          ? '本地公式采用上列权重。ETF 日净流和稳定币 7 日市值变化分别以 1,000 万、1 亿美元对应 1 分，从 50 分起算并限制在 0–100 分。其余因子直接使用百分制。不同时间发布的观测仅供对照。'
+          ? tr(
+              '本地公式采用上列权重。ETF 日净流和稳定币 7 日市值变化分别以 1,000 万、1 亿美元对应 1 分，从 50 分起算并限制在 0–100 分。其余因子直接使用百分制。不同时间发布的观测仅供对照。',
+              'The score uses the weights above. Daily net ETF flows and the 7-day change in stablecoin market cap start at 50 and move one point per $10M and $100M respectively. Both stay between 0 and 100. The other inputs use their original scores. Reporting times differ.',
+            )
           : risk
-            ? '本地风险偏好按上列权重计算。Cboe 个股成交 P/C 每低于 1 达 0.1 加 5 分，科技七巨头相对黄金每领先 1 个百分点加 5 分。两项从 50 分起算，限制在 0–100 分，分数越高表示样本风险偏好越强。'
-            : '本地评分按上涨占比、日均及周均涨跌计算。日、周均值从 50 分起算，每变动 1 个百分点分别加减 7 分、3 分，限制在 0–100 分。整周缺失按中性计算。'}
-        {crypto && !adjusted && !simulated && ' 资金因子未齐，当前仅显示现货样本广度评分。'}
+            ? tr(
+                '本地风险偏好按上列权重计算。Cboe 个股成交 P/C 每低于 1 达 0.1 加 5 分，科技七巨头相对黄金每领先 1 个百分点加 5 分。两项从 50 分起算，限制在 0–100 分，分数越高表示样本风险偏好越强。',
+                'The risk score uses the weights above. Each 0.1 drop in the Cboe equity put/call ratio below 1 adds 5 points. Each percentage point by which the Magnificent Seven beat gold adds 5 points. Both inputs start at 50 and stay between 0 and 100. Higher scores indicate more appetite for risk in the sample.',
+              )
+            : tr(
+                '本地评分按上涨占比、日均及周均涨跌计算。日、周均值从 50 分起算，每变动 1 个百分点分别加减 7 分、3 分，限制在 0–100 分。整周缺失按中性计算。',
+                'The score combines the share of gainers with mean daily and weekly returns. Starting at 50, each percentage point of daily or weekly return shifts the respective score by 7 or 3 points, bounded between 0 and 100. Missing weekly data counts as neutral.',
+              )}
+        {crypto &&
+          !adjusted &&
+          !simulated &&
+          tr(
+            ' 资金因子未齐，当前仅显示现货样本广度评分。',
+            ' Flow data is incomplete. The score uses spot market breadth only.',
+          )}
       </p>
       {crypto && (
         <>
           {!simulated && (
             <Metrics
               items={[
-                ['ETF 日净流估算', amount(data?.etfFlow), data?.etfDate ?? '—'],
-                ['近 5 期 ETF 净流', amount(data?.etf5), '五只样本共同披露'],
-                ['美元稳定币市值', money(data?.stable), '7D ' + amount(data?.stableNet)],
+                [tr('ETF 日净流估算', 'Est. daily ETF flow'), amount(data?.etfFlow), data?.etfDate ?? '—'],
                 [
-                  'DeFi 锁仓量',
+                  tr('近 5 期 ETF 净流', 'ETF flows · 5 reports'),
+                  amount(data?.etf5),
+                  tr('五只样本共同披露', 'All five funds reporting'),
+                ],
+                [
+                  tr('美元稳定币市值', 'USD stablecoin cap'),
+                  money(data?.stable),
+                  '7D ' + amount(data?.stableNet),
+                ],
+                [
+                  tr('DeFi 锁仓量', 'DeFi value locked'),
                   money(data?.tvl),
                   '7D ' + pct(data?.tvlChange) + ' · ' + (data?.tvlAt ?? '—'),
                 ],
@@ -425,21 +523,39 @@ function MarketMood({ assets, simulated, data, open }: Omit<Props, 'mode'> & { d
       {stock && (
         <>
           <section>
-            <h3>期权与跨市场脉搏</h3>
+            <h3>{tr('期权与跨市场脉搏', 'Options and cross-market signals')}</h3>
             <Metrics
               items={[
-                ['总成交 P/C', ratio(data?.putCall), 'Cboe · ' + (data?.putCallDate ?? '—')],
-                ['个股成交 P/C', ratio(data?.equityPutCall), 'Cboe · ' + (data?.putCallDate ?? '—')],
-                ['样本平均 IV', pct(average).replace('+', ''), options.length + ' 份有效合约'],
+                [
+                  tr('总成交 P/C', 'Total put/call ratio'),
+                  ratio(data?.putCall),
+                  'Cboe · ' + (data?.putCallDate ?? '—'),
+                ],
+                [
+                  tr('个股成交 P/C', 'Equity put/call ratio'),
+                  ratio(data?.equityPutCall),
+                  'Cboe · ' + (data?.putCallDate ?? '—'),
+                ],
+                [
+                  tr('样本平均 IV', 'Mean option IV'),
+                  pct(average).replace('+', ''),
+                  tr(
+                    options.length + ' 份有效合约',
+                    options.length + (options.length === 1 ? ' contract' : ' contracts'),
+                  ),
+                ],
                 ...observations.slice(0, 5),
               ]}
             />
           </section>
           <section>
-            <h3>隐含波动率靠前的期权</h3>
+            <h3>{tr('隐含波动率靠前的期权', 'Options with the highest implied volatility')}</h3>
             {!options.length && (
               <p className="ins-note">
-                当前样本未提供 IV。成交看跌与看涨比取自 Cboe 日报，和本页自选合约范围不同。
+                {tr(
+                  '当前样本未提供 IV。成交看跌与看涨比取自 Cboe 日报，和本页自选合约范围不同。',
+                  'IV is unavailable for this sample. Cboe daily put/call ratios cover a broader set of contracts than those shown here.',
+                )}
               </p>
             )}
             {options.slice(0, 6).map((a, i) => (
@@ -473,7 +589,10 @@ function report(assets: Asset[], simulated: boolean, context?: Indicators) {
   const credits = simulated
     ? []
     : [
-        'F&G · Alternative.me ' + (context?.fearAt ?? '—') + '，P/C · Cboe ' + (context?.putCallDate ?? '—'),
+        'F&G · Alternative.me ' +
+          (context?.fearAt ?? '—') +
+          tr('，P/C · Cboe ', ' · P/C · Cboe ') +
+          (context?.putCallDate ?? '—'),
         'Data: XOOMAR · https://xoomar.com/markets/etf-flows',
         'ETF holdings data: iShares, Bitwise and ARK 21Shares.',
       ]
@@ -490,9 +609,9 @@ function report(assets: Asset[], simulated: boolean, context?: Indicators) {
     })
     .sort((a, b) => b.delta - a.delta)
   const lists = [
-    { title: '涨幅前三', rows: ranked.filter((r) => r.delta > 0).slice(0, 3) },
+    { title: tr('涨幅前三', 'Top 3 gainers'), rows: ranked.filter((r) => r.delta > 0).slice(0, 3) },
     {
-      title: '跌幅前三',
+      title: tr('跌幅前三', 'Top 3 losers'),
       rows: ranked
         .filter((r) => r.delta < 0)
         .reverse()
@@ -500,24 +619,25 @@ function report(assets: Asset[], simulated: boolean, context?: Indicators) {
     },
   ]
   const stamp = date.format(Math.max(...assets.map((a) => Date.parse(a.at)))) + ' · ' + source(simulated)
-  const summary =
-    '上涨 ' + stats.up + '　持平 ' + stats.flat + '　下跌 ' + stats.down + '　缺失 ' + stats.missing
-  const signal = '本地情绪指数 ' + (mood ? mood.value + ' / 100 · ' + mood.label : '—')
+  const summary = breadthCounts(stats)
+  const signal =
+    tr('本地情绪指数 ', 'Sentiment score ') + (mood ? mood.value + ' / 100 · ' + mood.label : '—')
+  const gap = en ? ' · ' : '　'
   const text = [
-    '全球资产早报',
+    tr('全球资产早报', 'Daily market brief'),
     stamp,
     '24H ' + summary,
     signal,
     ...lists.flatMap(({ title, rows }) => [
       title,
       ...(rows.length
-        ? rows.map(({ a, delta }) => a.id + '　' + price(a) + '　' + pct(delta))
-        : ['暂无标的']),
+        ? rows.map(({ a, delta }) => [a.id, price(a), pct(delta)].join(gap))
+        : [tr('暂无标的', 'No matching assets')]),
     ]),
-    ...highlights.map((row) => row.join('　')),
+    ...highlights.map((row) => row.join(gap)),
     ...credits,
-    '各市场 24H 平均涨跌',
-    ...groups.map((g) => g.label + '　' + pct(g.avg)),
+    tr('各市场 24H 平均涨跌', 'Mean 24h return by market'),
+    ...groups.map((g) => g.label + gap + pct(g.avg)),
   ].join('\n')
   return { stamp, summary, signal, stats, groups, lists, text, highlights, credits }
 }
@@ -552,10 +672,10 @@ function saveImage(data: ReturnType<typeof report>) {
       (size >= 38 ? '650 ' : '500 ') + size + 'px Figtree, "PingFang SC", "Microsoft YaHei", sans-serif'
     ctx!.fillText(str, x, y, width)
   }
-  write('全球资产早报', 64, 105, 60)
+  write(tr('全球资产早报', 'Daily market brief'), 64, 105, 60, light, 'left', 690)
   write('Asset Bubble', 1016, 103, 38, muted, 'right')
   write(data.stamp, 64, 178, 32, muted)
-  write('24H　' + data.summary, 64, 270, 42)
+  write(tr('24H　', '24h · ') + data.summary, 64, 270, en ? 36 : 42)
   let x = 64
   for (const [n, color] of [
     [data.stats.up, up],
@@ -573,7 +693,7 @@ function saveImage(data: ReturnType<typeof report>) {
     write(title, 64, y, 38)
     y += 72
     if (!rows.length) {
-      write('暂无标的', 64, y, 32, muted)
+      write(tr('暂无标的', 'No matching assets'), 64, y, 32, muted)
       y += 90
     }
     for (const { a, delta } of rows) {
@@ -584,9 +704,9 @@ function saveImage(data: ReturnType<typeof report>) {
     }
   }
   for (const [name, value, note] of data.highlights) {
-    write(name, 64, y, 31, light, 'left', 290)
+    write(name, 64, y, en ? 28 : 31, light, 'left', 290)
     write(value, 637, y, 31, light, 'right', 278)
-    write(note, 1016, y, 26, muted, 'right', 354)
+    write(note, 1016, y, en ? 24 : 26, muted, 'right', 354)
     y += 62
   }
   for (const credit of data.credits) {
@@ -594,16 +714,17 @@ function saveImage(data: ReturnType<typeof report>) {
     y += 42
   }
   y += 26
-  write('各市场 24H 平均涨跌', 64, y, 38)
+  write(tr('各市场 24H 平均涨跌', 'Mean 24h return by market'), 64, y, 38)
   y += 68
   for (const g of data.groups) {
-    write(g.label, 64, y)
-    write(g.up + ' 涨　' + g.flat + ' 平　' + g.down + ' 跌', 700, y, 30, muted, 'right')
-    write(pct(g.avg), 1016, y, 34, tone(g.avg), 'right')
+    write(g.label, 64, y, 34, light, 'left', 292)
+    write(groupCounts(g), 750, y, en ? 26 : 30, muted, 'right', 374)
+    write(pct(g.avg), 1016, y, 34, tone(g.avg), 'right', 245)
     y += 65
   }
   const link = document.createElement('a')
-  link.download = '资产早报-' + data.stamp.slice(0, 10).replaceAll('/', '-') + '.png'
+  link.download =
+    tr('资产早报-', 'Asset-Bubble-brief-') + data.stamp.slice(0, 10).replaceAll('/', '-') + '.png'
   link.href = canvas.toDataURL('image/png')
   link.click()
 }
@@ -611,34 +732,49 @@ function saveImage(data: ReturnType<typeof report>) {
 function Brief({ assets, open, simulated, context }: Omit<Props, 'mode'> & { context?: Indicators }) {
   const [notice, setNotice] = useState('')
   const [manual, setManual] = useState('')
-  if (!assets.length) return <p role="status">暂无报价，获取行情后再生成早报。</p>
+  if (!assets.length)
+    return (
+      <p role="status">
+        {tr('暂无报价，获取行情后再生成早报。', 'The brief will be available when quotes arrive.')}
+      </p>
+    )
   const data = report(assets, simulated, context),
     { stats } = data
   async function copy() {
     try {
       await navigator.clipboard.writeText(data.text)
       setManual('')
-      setNotice('已复制早报')
+      setNotice(tr('已复制早报', 'Brief copied'))
     } catch {
       setManual(data.text)
-      setNotice('浏览器未允许复制，请选择下方文字手动复制。')
+      setNotice(
+        tr(
+          '浏览器未允许复制，请选择下方文字手动复制。',
+          'Clipboard access is blocked. Select and copy the text below.',
+        ),
+      )
     }
   }
   return (
     <div className="ins-stack">
       <div className="ins-band">
-        <span className="ins-note">最新报价 {data.stamp}</span>
+        <span className="ins-note">
+          {tr('最新报价 ', 'Latest quote ')}
+          {data.stamp}
+        </span>
         <div className="ins-actions">
-          <Button label="复制早报" icon={<Copy size={16} />} onClick={copy} />
+          <Button label={tr('复制早报', 'Copy brief')} icon={<Copy size={16} />} onClick={copy} />
           <Button
-            label="下载长图"
+            label={tr('下载长图', 'Save PNG')}
             icon={<Download size={16} />}
             onClick={() => {
               try {
                 saveImage(data)
-                setNotice('已生成 PNG 长图')
+                setNotice(tr('已生成 PNG 长图', 'PNG ready'))
               } catch {
-                setNotice('无法生成长图，请复制文字版。')
+                setNotice(
+                  tr('无法生成长图，请复制文字版。', 'Could not export the image. Copy the text instead.'),
+                )
               }
             }}
           />
@@ -650,11 +786,17 @@ function Brief({ assets, open, simulated, context }: Omit<Props, 'mode'> & { con
         </div>
       )}
       {manual && (
-        <textarea readOnly aria-label="早报文字" rows={6} value={manual} onFocus={(e) => e.target.select()} />
+        <textarea
+          readOnly
+          aria-label={tr('早报文字', 'Brief text')}
+          rows={6}
+          value={manual}
+          onFocus={(e) => e.target.select()}
+        />
       )}
       <div>
         <div className="ins-band">
-          <strong>24H 市场广度</strong>
+          <strong>{tr('24H 市场广度', '24h market breadth')}</strong>
           <span className="ins-note">{data.signal}</span>
         </div>
         <div className="ins-track" aria-hidden="true">
@@ -663,16 +805,22 @@ function Brief({ assets, open, simulated, context }: Omit<Props, 'mode'> & { con
           ))}
         </div>
         <div className="ins-band">
-          <span className="gain">上涨 {stats.up}</span>
-          <span className="ins-note">
-            持平 {stats.flat}　缺失 {stats.missing}
+          <span className="gain">
+            {tr('上涨 ', 'Up ')}
+            {stats.up}
           </span>
-          <span className="loss">下跌 {stats.down}</span>
+          <span className="ins-note">
+            {tr(`持平 ${stats.flat}　缺失 ${stats.missing}`, `Flat ${stats.flat} · Missing ${stats.missing}`)}
+          </span>
+          <span className="loss">
+            {tr('下跌 ', 'Down ')}
+            {stats.down}
+          </span>
         </div>
       </div>
       {!simulated && (
         <section>
-          <h3>资金与期权</h3>
+          <h3>{tr('资金与期权', 'Fund flows and options')}</h3>
           <Metrics items={data.highlights.slice(0, 3)} />
           <SourceLine data={context} />
         </section>
@@ -681,7 +829,7 @@ function Brief({ assets, open, simulated, context }: Omit<Props, 'mode'> & { con
         {data.lists.map(({ title, rows }) => (
           <section key={title}>
             <h3>{title}</h3>
-            {!rows.length && <p className="ins-note">暂无标的</p>}
+            {!rows.length && <p className="ins-note">{tr('暂无标的', 'No matching assets')}</p>}
             {rows.map(({ a, delta }, i) => (
               <button className="ins-rank" key={a.id} onClick={() => open(a.id)}>
                 <small>{i + 1}</small>
@@ -698,26 +846,27 @@ function Brief({ assets, open, simulated, context }: Omit<Props, 'mode'> & { con
         ))}
       </div>
       <section>
-        <h3>跨市场脉搏</h3>
+        <h3>{tr('跨市场脉搏', 'Cross-market signals')}</h3>
         <Metrics items={data.highlights.slice(-6)} />
       </section>
       <section>
         <div className="ins-band">
-          <h3>市场分组</h3>
-          <span className="ins-note">24H 等权平均涨跌</span>
+          <h3>{tr('市场分组', 'Markets')}</h3>
+          <span className="ins-note">{tr('24H 等权平均涨跌', '24h equal-weight return')}</span>
         </div>
         {data.groups.map((g) => (
           <div className="ins-group" key={g.label}>
             <span>{g.label}</span>
-            <small>
-              {g.up} 涨　{g.flat} 平　{g.down} 跌
-            </small>
+            <small>{groupCounts(g)}</small>
             <Delta v={g.avg} />
           </div>
         ))}
       </section>
       <p className="ins-note">
-        各市场报价时间不同。休市标的使用最近交易日数据，缺失值不参与排名与平均值计算。
+        {tr(
+          '各市场报价时间不同。休市标的使用最近交易日数据，缺失值不参与排名与平均值计算。',
+          'Quote times vary by market. Closed markets show the last session. Rankings and averages exclude missing values.',
+        )}
       </p>
     </div>
   )
@@ -730,7 +879,7 @@ function News({ simulated }: { simulated: boolean }) {
   const [feed, setFeed] = useState<NewsResult>({ items: [], errors: [] })
   useEffect(() => {
     const controller = new AbortController()
-    if (simulated && !requested) return
+    if (demoBuild || (simulated && !requested)) return
     setBusy(true)
     fetch('/api/news', { signal: controller.signal })
       .then(async (r) => {
@@ -740,7 +889,15 @@ function News({ simulated }: { simulated: boolean }) {
       })
       .catch(() => {
         if (!controller.signal.aborted)
-          setFeed((current) => ({ ...current, errors: ['无法更新快讯，请检查网络后重试。'] }))
+          setFeed((current) => ({
+            ...current,
+            errors: [
+              tr(
+                '无法更新快讯，请检查网络后重试。',
+                'Could not refresh news. Check your connection and try again.',
+              ),
+            ],
+          }))
       })
       .finally(() => {
         if (!controller.signal.aborted) setBusy(false)
@@ -754,47 +911,61 @@ function News({ simulated }: { simulated: boolean }) {
   if (demoBuild)
     return (
       <div className="ins-stack">
-        <p>静态演示只使用模拟行情。财经快讯需要自托管服务。</p>
+        <p>
+          {tr(
+            '静态演示只使用模拟行情。财经快讯需要自托管服务。',
+            'The demo uses simulated quotes. Financial news is available in the self-hosted version.',
+          )}
+        </p>
         <a href="https://github.com/zjywlive/asset-bubble#quick-start" target="_blank" rel="noreferrer">
-          查看部署指南 ↗
+          {tr('查看部署指南 ↗', 'Read the deployment guide ↗')}
         </a>
       </div>
     )
   if (simulated && !requested)
     return (
       <div className="ins-stack">
-        <p>模拟模式默认不联网，加载快讯会单独查询公开新闻源。</p>
-        <Button label="加载公开快讯" onClick={() => request(true)} />
+        <p>
+          {tr(
+            '模拟模式默认不联网，加载快讯会单独查询公开新闻源。',
+            'Simulation runs offline by default. Loading news contacts public feeds.',
+          )}
+        </p>
+        <Button label={tr('加载公开快讯', 'Load news')} onClick={() => request(true)} />
       </div>
     )
   return (
     <div className="ins-stack">
       <div className="ins-band">
-        <span className="ins-note">公开新闻源 · 每 10 分钟刷新</span>
+        <span className="ins-note">
+          {tr('公开新闻源 · 每 10 分钟刷新', 'Public feeds · refreshes every 10 minutes')}
+        </span>
         <Button
-          label="刷新"
+          label={tr('刷新', 'Refresh')}
           isLoading={busy}
           onClick={() => setRefresh((v) => v + 1)}
           icon={<RefreshCw size={16} />}
         />
       </div>
-      {busy && <span role="status">正在获取财经快讯…</span>}
+      {busy && <span role="status">{tr('正在获取财经快讯…', 'Loading financial news…')}</span>}
       {!busy && feed.errors.length > 0 && (
         <div role="alert" className="ins-note">
-          {feed.errors.join(' · ')}
+          {feed.errors.map(localizeServer).join(' · ')}
         </div>
       )}
-      {!busy && !feed.items.length && <p>暂时没有快讯，请稍后刷新。</p>}
+      {!busy && !feed.items.length && (
+        <p>{tr('暂时没有快讯，请稍后刷新。', 'No news available. Try refreshing later.')}</p>
+      )}
       <div>
         {feed.items.map((n) => (
           <a className="ins-news" key={n.url} href={n.url} target="_blank" rel="noopener noreferrer">
             <span>
               <small>
-                {n.source}　<time dateTime={n.at}>{date.format(new Date(n.at))}</time>
+                {localizeServer(n.source)} · <time dateTime={n.at}>{date.format(new Date(n.at))}</time>
               </small>
               {n.title}
             </span>
-            <ArrowUpRight size={16} aria-label="新窗口打开原文" />
+            <ArrowUpRight size={16} aria-label={tr('新窗口打开原文', 'Open original article in a new tab')} />
           </a>
         ))}
       </div>
@@ -808,13 +979,13 @@ export function Insights({ mode, assets, simulated, open }: Props) {
     <div className="ins-root">
       {!simulated && mode !== 'news' && !data && (
         <p role="status" className="ins-note">
-          正在读取宏观指标…
+          {tr('正在读取宏观指标…', 'Loading market indicators…')}
         </p>
       )}
       {!!data?.errors.length && (
         <div className="ins-band ins-note" role="status">
-          <span>{data.errors.join(' · ')}</span>
-          <Button label="重新读取" onClick={refresh} />
+          <span>{data.errors.map(localizeServer).join(' · ')}</span>
+          <Button label={tr('重新读取', 'Retry')} onClick={refresh} />
         </div>
       )}
       {mode === 'news' ? (

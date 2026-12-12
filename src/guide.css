@@ -48,6 +48,7 @@
   gap: 6px;
 }
 .ab-guide-dots i {
+  flex-shrink: 0;
   width: 9px;
   height: 9px;
   border-radius: 50%;

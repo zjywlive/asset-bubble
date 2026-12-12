@@ -25,6 +25,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run build:demo
+      - run: npm run build:portable
       - run: docker compose config --quiet
       - run: docker compose up --build --wait --wait-timeout 90
       - run: node scripts/smoke.mjs

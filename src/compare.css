@@ -280,3 +280,17 @@ html[data-theme='light'] .cmp-crown {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.cmp-head .period {
+  max-width: 100%;
+}
+.cmp-note,
+.cmp-head strong,
+.cmp-legend > span {
+  overflow-wrap: anywhere;
+}
+@container (max-width: 350px) {
+  .cmp-head .period button {
+    min-width: 0;
+    padding-inline: 6px;
+  }
+}

@@ -1,3 +1,5 @@
+import { tr, en, locale, localizeServer } from './lang.ts'
+import { portable } from './runtime.ts'
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@astryxdesign/core/Button'
 import { SegmentedControl, SegmentedControlItem } from '@astryxdesign/core/SegmentedControl'
@@ -41,7 +43,7 @@ const bySize = (a: Asset, b: Asset) => (b.cap ?? b.size * 1e9) - (a.cap ?? a.siz
 function venue(a: Asset) {
   if (a.kind === 'option')
     return [a.expiry?.slice(5).replace('-', '/'), a.id.endsWith('C') ? 'CALL' : 'PUT'].join(' ')
-  return a.exchange ?? kinds[a.kind]
+  return localizeServer(a.exchange ?? kinds[a.kind])
 }
 
 export function Search({
@@ -86,7 +88,7 @@ export function Search({
           name="asset"
           ref={input}
           type="search"
-          aria-label="资产代码或名称"
+          aria-label={tr('资产代码或名称', 'Symbol or asset name')}
           role="combobox"
           aria-autocomplete="list"
           aria-expanded="true"
@@ -94,7 +96,7 @@ export function Search({
           aria-activedescendant={selected >= 0 ? 'dt-result-' + selected : undefined}
           autoComplete="off"
           spellCheck={false}
-          placeholder="搜索代码、名称、赛道或交易所…"
+          placeholder={tr('搜索代码、名称、赛道或交易所…', 'Symbol, name, sector or exchange…')}
           value={q}
           onChange={(e) => {
             setQ(e.target.value)
@@ -118,9 +120,21 @@ export function Search({
         />
       </label>
       <p role="status">
-        {query ? '找到 ' + results.length + ' 个标的' : '全市场热门异动'} · {period} · # 为展示规模排名
+        {query
+          ? tr(
+              `找到 ${results.length} 个标的`,
+              `${results.length} ${results.length === 1 ? 'result' : 'results'}`,
+            )
+          : tr('全市场热门异动', 'Top movers')}{' '}
+        · {period} · {tr('# 为展示规模排名', '# ranks assets by display size')}
       </p>
-      <div ref={list} id="dt-results" role="listbox" aria-label="匹配的资产" className="results">
+      <div
+        ref={list}
+        id="dt-results"
+        role="listbox"
+        aria-label={tr('匹配的资产', 'Matching assets')}
+        className="results"
+      >
         {results.map((a, i) => (
           <button
             key={a.id}
@@ -149,9 +163,13 @@ export function Search({
         ))}
       </div>
       {!results.length ? (
-        <p>没有匹配的资产。试试 BTC、苹果或半导体。</p>
+        <p>
+          {tr('没有匹配的资产。试试 BTC、苹果或半导体。', 'No matches. Try BTC, Apple or semiconductors.')}
+        </p>
       ) : (
-        <small>↑ ↓ 选择　Enter 查看详情　Esc 关闭</small>
+        <small>
+          {tr('↑ ↓ 选择　Enter 查看详情　Esc 关闭', '↑ ↓ Select · Enter View details · Esc Close')}
+        </small>
       )}
     </div>
   )
@@ -200,7 +218,7 @@ function Conversion({ a }: { a: Asset }) {
   const out =
     Number.isFinite(converted) && value >= 0 && amount.trim()
       ? converted.toLocaleString(
-          'zh-CN',
+          locale,
           reverse || ccy !== 'USD' || converted < 1
             ? { maximumSignificantDigits: 8 }
             : { maximumFractionDigits: 2, minimumFractionDigits: 2 },
@@ -208,7 +226,7 @@ function Conversion({ a }: { a: Asset }) {
       : '—'
   return (
     <div className="dt-convert">
-      <label htmlFor="dt-amount">即时换算</label>
+      <label htmlFor="dt-amount">{tr('即时换算', 'Convert at the current price')}</label>
       <div>
         <label>
           <input
@@ -225,7 +243,7 @@ function Conversion({ a }: { a: Asset }) {
           <span>{reverse ? ccy : unit}</span>
         </label>
         <Action
-          label="切换换算方向"
+          label={tr('切换换算方向', 'Reverse conversion')}
           icon={<ArrowLeftRight />}
           run={() => {
             flip(!reverse)
@@ -236,12 +254,25 @@ function Conversion({ a }: { a: Asset }) {
           {out} {reverse ? unit : ccy}
         </output>
       </div>
-      {['option', 'perp', 'energy'].includes(a.kind) && <small>按报价单位换算，未计合约乘数或杠杆。</small>}
+      {['option', 'perp', 'energy'].includes(a.kind) && (
+        <small>
+          {tr(
+            '按报价单位换算，未计合约乘数或杠杆。',
+            'Uses the quoted unit. Contract multipliers and leverage are excluded.',
+          )}
+        </small>
+      )}
     </div>
   )
 }
 
-const colors = { 白色: '#f2f5f9', 薄荷绿: '#70edbc', 金色: '#ffd26c', 天蓝: '#80c9ff', 粉色: '#ff9bb5' }
+const colors = {
+  [tr('白色', 'White')]: '#f2f5f9',
+  [tr('薄荷绿', 'Mint')]: '#70edbc',
+  [tr('金色', 'Gold')]: '#ffd26c',
+  [tr('天蓝', 'Sky blue')]: '#80c9ff',
+  [tr('粉色', 'Pink')]: '#ff9bb5',
+}
 function Notes({
   a,
   messages,
@@ -254,13 +285,13 @@ function Notes({
   enable: () => void
 }) {
   const [text, setText] = useState('')
-  const [color, paint] = useState(colors.白色)
+  const [color, paint] = useState(Object.values(colors)[0])
   const [removed, undo] = useState<Message | null>(null)
   const input = useRef<HTMLInputElement>(null)
   const local = messages.filter((m) => m.id === a.id)
   const top = local.slice().sort((a, b) => (b.likes ?? 0) - (a.likes ?? 0))[0]
   return (
-    <section className="dt-notes" aria-label="本机弹幕">
+    <section className="dt-notes" aria-label={tr('本机弹幕', 'Local comments')}>
       <form
         className="comment"
         onSubmit={(e) => {
@@ -276,16 +307,21 @@ function Notes({
           name="comment"
           autoComplete="off"
           maxLength={60}
-          aria-label="本机弹幕"
-          placeholder="写一条本机弹幕…"
+          aria-label={tr('本机弹幕', 'Local comments')}
+          placeholder={tr('写一条本机弹幕…', 'Add a comment…')}
           value={text}
           onChange={(e) => setText(e.target.value)}
           style={{ color }}
         />
-        <Button type="submit" label="发送" icon={<Send size={16} />} isDisabled={!text.trim()} />
+        <Button
+          type="submit"
+          label={tr('发送', 'Post')}
+          icon={<Send size={16} />}
+          isDisabled={!text.trim()}
+        />
       </form>
       <div className="dt-note-tools">
-        <div role="group" aria-label="弹幕颜色">
+        <div role="group" aria-label={tr('弹幕颜色', 'Comment color')}>
           {Object.entries(colors).map(([name, c]) => (
             <button
               key={c}
@@ -299,7 +335,11 @@ function Notes({
           ))}
         </div>
         <div>
-          {['放量观察', '等待回调', '长期关注'].map((s) => (
+          {[
+            tr('放量观察', 'Watch volume'),
+            tr('等待回调', 'Wait for a pullback'),
+            tr('长期关注', 'Watch long term'),
+          ].map((s) => (
             <button
               key={s}
               onClick={() => {
@@ -317,12 +357,15 @@ function Notes({
           {local.map((m) => (
             <div className="spread user-note" key={m.at}>
               <span style={m.color ? { color: m.color } : undefined}>
-                {m === top && !!m.likes && <small>本机热评　</small>}
+                {m === top && !!m.likes && <small>{tr('本机热评　', 'Top comment · ')}</small>}
                 {m.body}
               </span>
               <button
                 className="dt-like"
-                aria-label={'点赞 ' + m.body + '，已有 ' + (m.likes ?? 0) + ' 赞'}
+                aria-label={tr(
+                  `点赞 ${m.body}，已有 ${m.likes ?? 0} 赞`,
+                  `Like ${m.body}, ${m.likes ?? 0} ${m.likes === 1 ? 'like' : 'likes'}`,
+                )}
                 onClick={() => save(messages.map((t) => (t === m ? { ...m, likes: (m.likes ?? 0) + 1 } : t)))}
               >
                 <ThumbsUp size={14} />
@@ -330,7 +373,7 @@ function Notes({
               </button>
               <Action
                 small
-                label="删除弹幕"
+                label={tr('删除弹幕', 'Delete comment')}
                 icon={<Trash2 />}
                 run={() => {
                   undo(m)
@@ -343,9 +386,9 @@ function Notes({
       )}
       {removed && (
         <div className="spread" role="status">
-          已移除弹幕
+          {tr('已移除弹幕', 'Comment removed')}
           <Button
-            label="撤销"
+            label={tr('撤销', 'Undo')}
             onClick={() => {
               save([removed, ...messages].slice(0, 80))
               undo(null)
@@ -378,8 +421,14 @@ function RelatedNews({ a, assets }: { a: Asset; assets: Asset[] }) {
   const id = a.id.split(/[ -]/)[0]
   const name = assets.find((asset) => asset.id === id)?.name ?? a.name
   const keywords = name
-    .split(/[ ·/（）]/)
-    .filter((v) => v.length > 1 && v !== '永续' && v !== '美元' && v !== 'ETF')
+    .split(en ? /[ ·/()]+/ : /[ ·/（）]/)
+    .filter(
+      (v) =>
+        v.length > 1 &&
+        !['永续', '美元', 'ETF', 'USD', 'USDT', 'PERPETUAL', 'THE', 'AND', 'INC', 'CORP'].includes(
+          v.toUpperCase(),
+        ),
+    )
   const code = new RegExp('\\b' + id.replaceAll('.', '\\.') + '\\b', 'i')
   const related = items
     ?.filter(
@@ -390,14 +439,14 @@ function RelatedNews({ a, assets }: { a: Asset; assets: Asset[] }) {
     .slice(0, 3)
   return (
     <section className="dt-news">
-      <h4>相关快讯</h4>
+      <h4>{tr('相关快讯', 'Related news')}</h4>
       {related?.length ? (
         related.map((item) => (
           <a key={item.url} href={item.url} target="_blank" rel="noreferrer">
             <span>
               {item.title}
               <small>
-                {item.source} · {new Date(item.at).toLocaleString('zh-CN')}
+                {localizeServer(item.source)} · {new Date(item.at).toLocaleString(locale)}
               </small>
             </span>
             <ArrowUpRight size={16} />
@@ -406,10 +455,10 @@ function RelatedNews({ a, assets }: { a: Asset; assets: Asset[] }) {
       ) : (
         <p>
           {failed
-            ? '暂时无法获取公开快讯。'
+            ? tr('暂时无法获取公开快讯。', 'News is temporarily unavailable.')
             : !items
-              ? '正在加载快讯…'
-              : '最近的公开快讯中没有匹配到该标的。'}
+              ? tr('正在加载快讯…', 'Loading news…')
+              : tr('最近的公开快讯中没有匹配到该标的。', 'No recent headlines match this asset.')}
         </p>
       )}
     </section>
@@ -452,33 +501,53 @@ export function Details({
   const fields = [
     ...(a.kind === 'perp'
       ? [
-          ['未平仓名义额', money(a.oi)],
-          ['资金费率', a.funding != null ? fmt(a.funding, 4) + '%' : '—'],
+          [tr('未平仓名义额', 'Open interest (USD)'), money(a.oi)],
+          [tr('资金费率', 'Funding rate'), a.funding != null ? fmt(a.funding, 4) + '%' : '—'],
         ]
-      : [['市值', money(a.cap)]]),
-    ...(a.kind === 'crypto' ? [['流通量', shares != null ? fmt(shares, 0) : '—']] : []),
+      : [[tr('市值', 'Market cap'), money(a.cap)]]),
+    ...(a.kind === 'crypto'
+      ? [[tr('流通量', 'Circulating supply'), shares != null ? fmt(shares, 0) : '—']]
+      : []),
     ...(a.kind === 'stock'
       ? [
-          ['市盈率（财年）', pe != null ? fmt(pe) + '×' : '—'],
-          ['在外股数', shares != null ? fmt(shares, 0) : '—'],
+          [tr('市盈率（财年）', 'P/E (fiscal year)'), pe != null ? fmt(pe) + '×' : '—'],
+          [tr('在外股数', 'Shares outstanding'), shares != null ? fmt(shares, 0) : '—'],
         ]
       : []),
-    ...(a.kind === 'option' ? [['隐含波动率', a.iv != null ? fmt(a.iv) + '%' : '—']] : []),
+    ...(a.kind === 'option'
+      ? [[tr('隐含波动率', 'Implied volatility'), a.iv != null ? fmt(a.iv) + '%' : '—']]
+      : []),
     ...(a.sessionVolume != null
-      ? [[a.kind === 'option' ? '成交量（张）' : '成交量（股）', fmt(a.sessionVolume, 0)]]
+      ? [
+          [
+            a.kind === 'option'
+              ? tr('成交量（张）', 'Volume (contracts)')
+              : tr('成交量（股）', 'Volume (shares)'),
+            fmt(a.sessionVolume, 0),
+          ],
+        ]
       : []),
     a.volume == null && a.turnoverUSD != null
-      ? ['估算成交额', money(a.turnoverUSD)]
-      : ['24H 成交额', money(a.volume)],
+      ? [tr('估算成交额', 'Est. traded value'), money(a.turnoverUSD)]
+      : [tr('24H 成交额', '24h traded value'), money(a.volume)],
     ...(turnover != null
-      ? [[a.sessionVolume && shares ? '估算换手率' : '成交额 / 市值', fmt(turnover) + '%']]
+      ? [
+          [
+            a.sessionVolume && shares
+              ? tr('估算换手率', 'Est. turnover')
+              : tr('成交额 / 市值', 'Volume / market cap'),
+            fmt(turnover) + '%',
+          ],
+        ]
       : []),
     [
-      a.dayHigh != null && a.dayLow != null ? '日内区间' : '分时采样区间',
+      a.dayHigh != null && a.dayLow != null
+        ? tr('日内区间', 'Day range')
+        : tr('分时采样区间', 'Sampled range'),
       dayLow != null && dayHigh != null ? price(a, dayLow) + ' – ' + price(a, dayHigh) : '—',
     ],
-    ['52 周高点', a.high52 ? price(a, a.high52) : '—'],
-    ...(a.high52 ? [['距高点', fmt((a.price / a.high52 - 1) * 100) + '%']] : []),
+    [tr('52 周高点', '52-week high'), a.high52 ? price(a, a.high52) : '—'],
+    ...(a.high52 ? [[tr('距高点', 'From 52-week high'), fmt((a.price / a.high52 - 1) * 100) + '%']] : []),
   ]
   const local = messages.filter((m) => m.id === a.id)
   const link = new URL(location.href)
@@ -486,7 +555,7 @@ export function Details({
   async function share() {
     try {
       await navigator.clipboard.writeText(link.href)
-      setCopied('已复制本地链接')
+      setCopied(tr('已复制本地链接', 'Link copied'))
     } catch {
       setCopied(link.href)
     }
@@ -502,40 +571,55 @@ export function Details({
             </h3>
             <small>
               {a.name} · {a.sector}
-              {a.expiry && ' · 到期 ' + a.expiry}
+              {a.expiry && tr(' · 到期 ', ' · Expires ') + a.expiry}
             </small>
           </div>
           <Action
-            label="上一个标的"
+            label={tr('上一个标的', 'Previous asset')}
             icon={<ChevronLeft />}
             run={() => open(assets[(index - 1 + assets.length) % assets.length].id)}
           />
           <Action
-            label="下一个标的"
+            label={tr('下一个标的', 'Next asset')}
             icon={<ChevronRight />}
             run={() => open(assets[(index + 1) % assets.length].id)}
           />
         </div>
         <div className="detail-actions">
           <Button
-            label={star ? '已自选' : '加自选'}
+            label={star ? tr('已自选', 'Watching') : tr('加自选', 'Watch')}
             onClick={toggle}
             icon={<Star size={16} fill={star ? '#ffd36b' : 'none'} />}
           />
-          <Button label="对比" icon={<ChartNoAxesCombined size={16} />} onClick={() => compare(false)} />
-          <Button label="PK" icon={<Swords size={16} />} onClick={() => compare(true)} />
-          <Action label="复制资产链接" icon={<Share2 />} run={share} />
-          <Action label="隐藏资产" icon={<EyeOff />} run={() => hide(a.id)} />
+          <Button
+            label={tr('对比', 'Compare')}
+            icon={<ChartNoAxesCombined size={16} />}
+            onClick={() => compare(false)}
+          />
+          <Button
+            label={tr('PK', 'Head-to-head')}
+            icon={<Swords size={16} />}
+            onClick={() => compare(true)}
+          />
+          {!portable && (
+            <Action label={tr('复制资产链接', 'Copy asset link')} icon={<Share2 />} run={share} />
+          )}
+          <Action label={tr('隐藏资产', 'Hide asset')} icon={<EyeOff />} run={() => hide(a.id)} />
         </div>
       </div>
       {copied && (
         <div role="status" className="dt-clipboard">
           {copied === link.href ? (
-            <input readOnly aria-label="本地链接" value={copied} onFocus={(e) => e.target.select()} />
+            <input
+              readOnly
+              aria-label={tr('本地链接', 'Asset link')}
+              value={copied}
+              onFocus={(e) => e.target.select()}
+            />
           ) : (
             copied
           )}{' '}
-          · 仅可在可访问此服务的设备打开
+          {tr('· 仅可在可访问此服务的设备打开', '· Requires access to this server')}
         </div>
       )}
       <div className="dt-price">
@@ -547,21 +631,22 @@ export function Details({
       <div className="dt-content">
         <div className="dt-market">
           <div className="dt-controls">
-            <SegmentedControl label="图表类型" value={mode} onChange={change}>
-              <SegmentedControlItem value="line" label="折线" />
-              <SegmentedControlItem value="bars" label="K 线" />
-              {btc && a.id !== 'BTC' && <SegmentedControlItem value="btc" label="叠加 BTC" />}
+            <SegmentedControl label={tr('图表类型', 'Chart type')} value={mode} onChange={change}>
+              <SegmentedControlItem value="line" label={tr('折线', 'Line')} />
+              <SegmentedControlItem value="bars" label={tr('K 线', 'Candles')} />
+              {btc && a.id !== 'BTC' && <SegmentedControlItem value="btc" label={tr('叠加 BTC', 'vs BTC')} />}
             </SegmentedControl>
             <button aria-pressed={flow} onClick={() => setFlow(!flow)}>
               <MessageSquareText size={15} />
-              {flow ? '弹幕开' : '弹幕关'}
+              {flow ? tr('弹幕开', 'Comments on') : tr('弹幕关', 'Comments off')}
             </button>
           </div>
           <div className="dt-range">
             {spread.length > 0 && (
               <small>
-                {bars.length ? 'K 线最高' : '采样最高'}{' '}
-                <b className="gain">{price(a, Math.max(...spread))}</b>　最低{' '}
+                {bars.length ? tr('K 线最高', 'Candle high') : tr('采样最高', 'Sample high')}{' '}
+                <b className="gain">{price(a, Math.max(...spread))}</b>
+                {tr('　最低 ', ' · Low ')}
                 <b className="loss">{price(a, Math.min(...spread))}</b>
               </small>
             )}
@@ -588,7 +673,14 @@ export function Details({
               </div>
             )}
           </div>
-          {mode === 'btc' && <small>两条曲线均以各自期初为 0%，按各自最新报价对齐。</small>}
+          {mode === 'btc' && (
+            <small>
+              {tr(
+                '两条曲线均以各自期初为 0%，按各自最新报价对齐。',
+                'Both lines start at 0% and end at each asset’s latest quote.',
+              )}
+            </small>
+          )}
           <div className="returns">
             {intervals.map((k) => (
               <button key={k} onClick={() => set(k)} aria-pressed={p === k}>
@@ -606,28 +698,39 @@ export function Details({
             </div>
           ))}
           <div>
-            <dt>数据来源</dt>
-            <dd>{a.source}</dd>
+            <dt>{tr('数据来源', 'Source')}</dt>
+            <dd>{localizeServer(a.source)}</dd>
           </div>
           <div>
-            <dt>报价时间</dt>
-            <dd>{new Date(a.at).toLocaleString('zh-CN')}</dd>
+            <dt>{tr('报价时间', 'Quote time')}</dt>
+            <dd>{new Date(a.at).toLocaleString(locale)}</dd>
           </div>
         </dl>
       </div>
       {a.kind === 'stock' && !simulated && (a.turnoverUSD != null || shares != null || pe != null) && (
         <p>
-          {(shares != null || pe != null) && '美股股数与财年每股收益取自 SEC 披露，可能滞后。'}
-          {history?.peFiscalEnd && '财年截至 ' + history.peFiscalEnd + '。'}
-          {history?.sharesAsOf && '股数截至 ' + history.sharesAsOf + '。'}
-          {a.turnoverUSD != null && '估算成交额按最近交易日成交股数乘以最新价计算。'}
+          {(shares != null || pe != null) &&
+            tr(
+              '美股股数与财年每股收益取自 SEC 披露，可能滞后。',
+              'Share counts and annual EPS come from SEC filings and may lag. ',
+            )}
+          {history?.peFiscalEnd &&
+            tr(`财年截至 ${history.peFiscalEnd}。`, `Fiscal year ended ${history.peFiscalEnd}. `)}
+          {history?.sharesAsOf &&
+            tr(`股数截至 ${history.sharesAsOf}。`, `Shares as of ${history.sharesAsOf}. `)}
+          {a.turnoverUSD != null &&
+            tr(
+              '估算成交额按最近交易日成交股数乘以最新价计算。',
+              'Estimated traded value equals the latest price times the most recent session’s volume.',
+            )}
         </p>
       )}
       <Conversion a={a} />
       <Notes a={a} messages={messages} save={save} enable={() => setFlow(true)} />
       {!simulated && <RelatedNews a={a} assets={assets} />}
       <a className="dt-external" target="_blank" rel="noreferrer" href={chartUrl(a)}>
-        TradingView {a.kind === 'option' ? '正股图表' : '图表'} <ArrowUpRight size={16} />
+        TradingView {a.kind === 'option' ? tr('正股图表', 'underlying chart') : tr('图表', 'chart')}{' '}
+        <ArrowUpRight size={16} />
       </a>
     </div>
   )

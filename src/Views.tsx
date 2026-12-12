@@ -1,3 +1,4 @@
+import { tr, localizeServer } from './lang.ts'
 import { useEffect, useRef, useState } from 'react'
 import { TextInput } from '@astryxdesign/core/TextInput'
 import { ArrowDown, ArrowUp, ChartNoAxesCombined, Search, Star } from 'lucide-react'
@@ -71,19 +72,21 @@ export function Heatmap({ rows, period, open, stars, compare }: Props) {
   return (
     <div className="vw-heat">
       <div className="vw-legend">
-        <span>赛道等权涨跌 · {period}</span>
+        <span>
+          {tr('赛道等权涨跌', 'Equal-weight sector returns')} · {period}
+        </span>
         {compare && (
           <button className="vw-compare" aria-pressed={comparing} onClick={() => setComparing(!comparing)}>
             <ChartNoAxesCombined size={16} />
-            {comparing ? '点选资产对比' : '对比'}
+            {comparing ? tr('点选资产对比', 'Choose an asset') : tr('对比', 'Compare')}
           </button>
         )}
         <span>
-          跌{' '}
+          {tr('跌', 'Loss')}{' '}
           {[-9, -4, -1, 0, 1, 4, 9].map((n) => (
             <i key={n} style={{ background: heat(n) }} />
           ))}{' '}
-          涨
+          {tr('涨', 'Gain')}
         </span>
       </div>
       <div className="vw-columns" ref={grid}>
@@ -105,7 +108,12 @@ export function Heatmap({ rows, period, open, stars, compare }: Props) {
                         className={'vw-tile' + (major ? ' vw-major' : '')}
                         style={{ background: heat(n) }}
                         onClick={() => (comparing && compare ? compare(a.id) : open(a.id))}
-                        title={[a.name, a.exchange || venue(a), price(a), '成交额 ' + amount(a)].join(' · ')}
+                        title={[
+                          a.name,
+                          localizeServer(a.exchange || venue(a)),
+                          price(a),
+                          tr('成交额 ', 'Traded value ') + amount(a),
+                        ].join(' · ')}
                         aria-label={a.id + ' ' + a.name + ' ' + pct(n) + ' ' + price(a)}
                       >
                         <span>
@@ -114,7 +122,11 @@ export function Heatmap({ rows, period, open, stars, compare }: Props) {
                         </span>
                         <b>{pct(n)}</b>
                         <small>{price(a)}</small>
-                        {major && <small className="vw-amount">成交额 {amount(a)}</small>}
+                        {major && (
+                          <small className="vw-amount">
+                            {tr('成交额', 'Value')} {amount(a)}
+                          </small>
+                        )}
                       </button>
                     )
                   })}
@@ -124,7 +136,11 @@ export function Heatmap({ rows, period, open, stars, compare }: Props) {
           </div>
         ))}
       </div>
-      {!rows.length && <p className="vw-empty">当前范围没有资产，换个市场试试。</p>}
+      {!rows.length && (
+        <p className="vw-empty">
+          {tr('当前范围没有资产，换个市场试试。', 'No assets match these filters. Try another market.')}
+        </p>
+      )}
     </div>
   )
 }
@@ -136,18 +152,18 @@ function activity(a: Asset) {
 
 type Sort = 'id' | 'price' | 'cap' | 'volume' | 'turnover' | 'oi' | 'funding' | Interval
 const labels: Record<Sort, string> = {
-  id: '资产',
-  price: '最新价',
+  id: tr('资产', 'Asset'),
+  price: tr('最新价', 'Price'),
   '1H': '1H',
   '24H': '24H',
   '7D': '7D',
   '30D': '30D',
   '1Y': '1Y',
-  cap: '市值',
-  volume: '成交额',
-  turnover: '换手 / IV',
-  oi: '持仓额 OI',
-  funding: '资金费率',
+  cap: tr('市值', 'Market cap'),
+  volume: tr('成交额', 'Traded value'),
+  turnover: tr('换手 / IV', 'Turnover / IV'),
+  oi: tr('持仓额 OI', 'Open interest'),
+  funding: tr('资金费率', 'Funding rate'),
 }
 function sorted(list: Asset[], key: Sort, desc: boolean) {
   const read = (a: Asset) => {
@@ -200,38 +216,45 @@ export function Ranking({ rows, period, open, stars, toggle, compact, hover, hig
     <div className={'vw-rank' + (compact ? ' vw-compact' : '')}>
       <div className="vw-tools">
         <TextInput
-          label="筛选排行"
+          label={tr('筛选排行', 'Filter rankings')}
           htmlName="ranking"
           autoComplete="off"
           isLabelHidden
           value={query}
           onChange={setQuery}
           hasClear
-          placeholder="代码、名称、赛道、交易所…"
+          placeholder={tr('代码、名称、赛道、交易所…', 'Symbol, name, sector, exchange…')}
           startIcon={<Search size={16} />}
           width="100%"
         />
         {!compact && (
           <small className="vw-hint">
-            ≈ 为当日估算成交额，其余为 24H 成交额。期权显示 IV，— 表示暂无数据。
+            {tr(
+              '≈ 为当日估算成交额，其余为 24H 成交额。期权显示 IV，— 表示暂无数据。',
+              '≈ Estimated session value. Other values cover 24h. Options show implied volatility (IV). — Unavailable.',
+            )}
           </small>
         )}
-        <span role="status">{items.length} 项</span>
+        <span role="status">
+          {items.length} {tr('项', items.length === 1 ? 'asset' : 'assets')}
+        </span>
       </div>
       <div className="vw-scroll" ref={scroll}>
-        <table aria-label={compact ? '分屏资产排行' : '深度排行'}>
+        <table
+          aria-label={compact ? tr('分屏资产排行', 'Split view rankings') : tr('深度排行', 'Asset rankings')}
+        >
           <thead>
             <tr>
-              <th scope="col" aria-label="自选"></th>
+              <th scope="col" aria-label={tr('自选', 'Watchlist')}></th>
               {!compact && (
                 <th scope="col" className="vw-number">
-                  排名
+                  {tr('排名', 'Rank')}
                 </th>
               )}
               {heading('id')}
               {compare && !compact && (
                 <th scope="col" className="vw-pair">
-                  对比
+                  {tr('对比', 'Pair')}
                 </th>
               )}
               {heading('price')}
@@ -243,11 +266,11 @@ export function Ranking({ rows, period, open, stars, toggle, compact, hover, hig
                   {heading('volume')}
                   {heading('oi')}
                   {heading('funding')}
-                  <th scope="col">赛道</th>
+                  <th scope="col">{tr('赛道', 'Sector')}</th>
                 </>
               )}
               <th scope="col" className="vw-trend">
-                {period} 走势
+                {period} {tr('走势', 'trend')}
               </th>
             </tr>
           </thead>
@@ -274,7 +297,7 @@ export function Ranking({ rows, period, open, stars, toggle, compact, hover, hig
                     <span>
                       <b>{a.id}</b>
                       <small title={a.name}>
-                        {a.exchange || venue(a)}
+                        {localizeServer(a.exchange || venue(a))}
                         {!compact && ' · ' + a.name}
                       </small>
                     </span>
@@ -283,8 +306,8 @@ export function Ranking({ rows, period, open, stars, toggle, compact, hover, hig
                 {compare && !compact && (
                   <td className="vw-pair">
                     <button
-                      aria-label={'对比 ' + a.id}
-                      title="加入对比"
+                      aria-label={tr('对比 ', 'Compare ') + a.id}
+                      title={tr('加入对比', 'Add to comparison')}
                       className="vw-compare"
                       onClick={() => compare(a.id)}
                     >
@@ -295,7 +318,11 @@ export function Ranking({ rows, period, open, stars, toggle, compact, hover, hig
                 <td className="vw-price">
                   {price(a)}
                   {a.reference && !compact && <small>{a.reference}</small>}
-                  {compact && <small>市值 {money(a.cap)}</small>}
+                  {compact && (
+                    <small>
+                      {tr('市值', 'Cap')} {money(a.cap)}
+                    </small>
+                  )}
                 </td>
                 {columns.map((p) => (
                   <td key={p} className={p === period ? 'vw-current' : ''}>
@@ -323,11 +350,11 @@ export function Ranking({ rows, period, open, stars, toggle, compact, hover, hig
           <div className="vw-empty">
             {query ? (
               <>
-                未找到匹配的资产。
-                <button onClick={() => setQuery('')}>清空搜索</button>
+                {tr('未找到匹配的资产。', 'No matching assets. ')}
+                <button onClick={() => setQuery('')}>{tr('清空搜索', 'Clear search')}</button>
               </>
             ) : (
-              '当前范围没有资产，换个市场试试。'
+              tr('当前范围没有资产，换个市场试试。', 'No assets match these filters. Try another market.')
             )}
           </div>
         )}

@@ -1,3 +1,4 @@
+import { tr, locale, localizeServer } from './lang.ts'
 import { useEffect, useMemo, useState } from 'react'
 import { type Asset, type Snapshot, type Interval, demo, enrich, periods, line } from './data.ts'
 import type { Prefs } from './preferences.ts'
@@ -89,7 +90,7 @@ export function referenceQuotes(rows: Asset[], currency: Prefs['reference']): As
   const inverse = rows.find((a) => a.id === currency + '/USD')
   const rate = direct?.price ?? (inverse && 1 / inverse.price)
   if (!rate || !Number.isFinite(rate)) return rows
-  const format = new Intl.NumberFormat('zh-CN', { maximumSignificantDigits: 7 })
+  const format = new Intl.NumberFormat(locale, { maximumSignificantDigits: 7 })
   return rows.map((a) =>
     (!a.currency || a.currency === 'USD') && !['bond', 'forex', 'perp'].includes(a.kind)
       ? { ...a, reference: '≈ ' + format.format(rate * a.price) + ' ' + currency }
@@ -123,7 +124,7 @@ export function useQuotes({ offline, stream, refresh, reference }: Prefs) {
         const data: Snapshot = await res.json()
         if (!data.assets.length) throw Error()
         if (!controller.signal.aborted) {
-          setSnap(data)
+          setSnap({ ...data, errors: data.errors.map(localizeServer) })
           setFailure(false)
         }
       } catch {
@@ -187,7 +188,7 @@ export function useQuotes({ offline, stream, refresh, reference }: Prefs) {
             price: t.price,
             changes,
             at: new Date(t.time).toISOString(),
-            source: 'Coinbase 实时 · 基准 ' + a.source,
+            source: tr('Coinbase 实时 · 基准 ', 'Coinbase live · Reference: ') + a.source,
           }
         }),
         reference,
@@ -195,20 +196,20 @@ export function useQuotes({ offline, stream, refresh, reference }: Prefs) {
     [base, ticks, current, reference],
   )
   const status = offline
-    ? '模拟行情'
+    ? tr('模拟行情', 'Simulated')
     : !current
       ? loading
-        ? '模拟预览 · 正在连接'
-        : '离线模拟'
+        ? tr('模拟预览 · 正在连接', 'Connecting · Demo')
+        : tr('离线模拟', 'Offline · Demo')
       : failure
-        ? '缓存行情'
+        ? tr('缓存行情', 'Cached quotes')
         : current.external
-          ? '自定义行情'
+          ? tr('自定义行情', 'Custom feed')
           : current.fallback
-            ? '公开行情 · 已回退'
+            ? tr('公开行情 · 已回退', 'Public fallback')
             : current.errors.length
-              ? '部分行情'
-              : '公开行情'
+              ? tr('部分行情', 'Partial data')
+              : tr('公开行情', 'Public feeds')
   return {
     assets,
     base,
@@ -244,7 +245,7 @@ export function replay(rows: Asset[], p: Interval, fraction: number) {
         price: prices[i],
         changes: { [p]: (prices[i] / prices[0] - 1) * 100 },
         at: new Date(times[i]).toISOString(),
-        source: '回放 · ' + a.source,
+        source: tr('回放 · ', 'Replay · ') + a.source,
       },
     ]
   })

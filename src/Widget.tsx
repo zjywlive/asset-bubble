@@ -1,3 +1,4 @@
+import { tr, language } from './lang.ts'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Theme } from '@astryxdesign/core/theme'
 import { neutralTheme } from '@astryxdesign/theme-neutral/built'
@@ -16,7 +17,7 @@ function publicMarket(scope: string) {
 export function WidgetLink({ scope, prefs }: { scope: string; prefs: Prefs }) {
   const { period, layout, shape, theme, palette } = prefs
   const market = publicMarket(scope)
-  const params = new URLSearchParams({ market, period, layout, shape, theme, palette })
+  const params = new URLSearchParams({ market, period, layout, shape, theme, palette, lang: language })
   if (prefs.offline) params.set('demo', '1')
   const url = new URL('/widget?' + params, location.origin).href
   const snippet = `<iframe title="Asset Bubble · ${markets[market]}" src="${url.replaceAll('&', '&amp;')}" width="100%" height="420" style="border:0" loading="lazy"></iframe>`
@@ -26,21 +27,40 @@ export function WidgetLink({ scope, prefs }: { scope: string; prefs: Prefs }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(snippet)
-      setMessage('嵌入代码已复制')
+      setMessage(tr('嵌入代码已复制', 'Embed code copied'))
     } catch {
       code.current?.select()
-      setMessage('请手动复制已选中的代码')
+      setMessage(tr('请手动复制已选中的代码', 'Copy the selected code manually.'))
     }
   }
   return (
     <div className="widget-link">
-      <p>仅限本机 localhost 或 127.0.0.1 页面嵌入。随画布大小显示部分标的，不读取个人数据。</p>
-      {scope !== market && <p>自选和持仓为私人视图，小组件改用全部市场。</p>}
-      <textarea ref={code} aria-label="小组件嵌入代码" readOnly spellCheck={false} rows={4} value={snippet} />
+      <p>
+        {tr(
+          '仅限本机 localhost 或 127.0.0.1 页面嵌入。随画布大小显示部分标的，不读取个人数据。',
+          'Embed this widget on a page served from localhost or 127.0.0.1. It shows as many assets as fit on the chart and does not read personal data.',
+        )}
+      </p>
+      {scope !== market && (
+        <p>
+          {tr(
+            '自选和持仓为私人视图，小组件改用全部市场。',
+            'Your watchlist and holdings are private. The widget will show all markets instead.',
+          )}
+        </p>
+      )}
+      <textarea
+        ref={code}
+        aria-label={tr('小组件嵌入代码', 'Widget embed code')}
+        readOnly
+        spellCheck={false}
+        rows={4}
+        value={snippet}
+      />
       <div>
-        <Button label="复制嵌入代码" icon={<Copy size={16} />} onClick={copy} />
+        <Button label={tr('复制嵌入代码', 'Copy embed code')} icon={<Copy size={16} />} onClick={copy} />
         <a href={url} target="_blank" rel="noreferrer">
-          预览小组件 <ExternalLink size={15} />
+          {tr('预览小组件', 'Preview widget')} <ExternalLink size={15} />
         </a>
         <span role="status">{message}</span>
       </div>
@@ -104,11 +124,15 @@ export function Widget() {
   )
   const rows = useMemo(() => sorted.slice(0, limit), [sorted, limit])
   function open(asset: string) {
-    window.open('/?' + new URLSearchParams({ market, asset }), '_blank', 'noopener,noreferrer')
+    window.open(
+      '/?' + new URLSearchParams({ market, asset, lang: language }),
+      '_blank',
+      'noopener,noreferrer',
+    )
   }
   return (
     <Theme theme={neutralTheme} mode={theme}>
-      <main className="market-widget" aria-label="只读市场气泡图">
+      <main className="market-widget" aria-label={tr('只读市场气泡图', 'Read-only market bubbles')}>
         <header>
           <img src="/asset.svg" alt="" width="22" height="22" />
           <b>
@@ -122,7 +146,7 @@ export function Widget() {
           </span>
           <Button
             isIconOnly
-            label={paused ? '播放动画' : '暂停动画'}
+            label={paused ? tr('播放动画', 'Play animation') : tr('暂停动画', 'Pause animation')}
             icon={paused ? <Play /> : <Pause />}
             variant="ghost"
             onClick={() => pause(!paused)}
@@ -144,7 +168,7 @@ export function Widget() {
               open={open}
             />
           ) : (
-            <p>当前市场暂无报价</p>
+            <p>{tr('当前市场暂无报价', 'No quotes available for this market.')}</p>
           )}
         </div>
       </main>

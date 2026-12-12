@@ -1,3 +1,4 @@
+import { tr, locale } from './lang.ts'
 import {
   useEffect,
   useLayoutEffect,
@@ -101,25 +102,37 @@ function Hint({ a, period, rank, tip }: { a: Asset; period: Interval; rank?: num
       <Spark a={a} period={period} />
       <dl>
         <div>
-          <dt>{a.kind === 'perp' ? '持仓量 OI' : '市值'}</dt>
+          <dt>{a.kind === 'perp' ? tr('持仓量 OI', 'Open interest') : tr('市值', 'Market cap')}</dt>
           <dd>{money(a.kind === 'perp' ? a.oi : a.cap)}</dd>
         </div>
         <div>
-          <dt>{a.volume == null && a.turnoverUSD != null ? '成交估算' : '24H 成交额'}</dt>
+          <dt>
+            {a.volume == null && a.turnoverUSD != null
+              ? tr('成交估算', 'Est. volume')
+              : tr('24H 成交额', '24H volume')}
+          </dt>
           <dd>{amount(a)}</dd>
         </div>
         <div>
-          <dt>{a.kind === 'perp' ? '资金费率' : a.kind === 'option' ? '隐含波动率' : '换手率'}</dt>
+          <dt>
+            {a.kind === 'perp'
+              ? tr('资金费率', 'Funding rate')
+              : a.kind === 'option'
+                ? tr('隐含波动率', 'Implied vol.')
+                : tr('换手率', 'Turnover')}
+          </dt>
           <dd>{a.kind === 'perp' ? fundingRate(a.funding) : pct(turnover(a)).replace(/^\+/, '')}</dd>
         </div>
       </dl>
       {low != null && high != null && (
         <small>
-          {a.dayLow != null ? '日内' : '分时'} {price(a, low)} – {price(a, high)}
+          {a.dayLow != null ? tr('日内', 'Day range') : tr('分时', 'Intraday range')} {price(a, low)} –{' '}
+          {price(a, high)}
         </small>
       )}
       <small>
-        {a.source} · {new Date(a.at).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })}
+        {a.source} ·{' '}
+        {new Date(a.at).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })}
       </small>
     </div>
   )
@@ -304,7 +317,8 @@ export function Bubbles({
     const next = new Map<string, number>()
     for (const a of rows) {
       const v = movement(a, period)
-      if (v == null || a.source.startsWith('回放') || a.source === '本地模拟') continue
+      if (v == null || a.source.startsWith(tr('回放', 'Replay')) || a.source === tr('本地模拟', 'Simulated'))
+        continue
       const key = a.id + '|' + period + '|' + a.source + '|' + (a.expiry ?? '')
       next.set(key, v)
       const previous = threshold.current.get(key)
@@ -403,7 +417,10 @@ export function Bubbles({
       className={'field sides-' + sides + (paused ? ' at-rest' : '') + (height < 276 ? ' short-field' : '')}
       style={{ '--orb-clip': clip } as CSSProperties}
       ref={field}
-      aria-label="市场气泡，点击查看详情，可拖动气泡"
+      aria-label={tr(
+        '市场气泡，点击查看详情，可拖动气泡',
+        'Market bubbles. Select for details or drag to move.',
+      )}
       onPointerDown={(e) => {
         if (e.currentTarget !== e.target || !e.isPrimary || e.button !== 0 || paused) return
         track(e)
@@ -419,7 +436,7 @@ export function Bubbles({
     >
       {holding && !paused && <i className="pull-ring" aria-hidden />}
       {scene.labels.map((l) => (
-        <span key={l.title} style={{ left: l.x, top: l.y }} className="cluster-name">
+        <span key={l.title} style={{ left: l.x, top: l.y, maxWidth: l.width }} className="cluster-name">
           {l.title}
         </span>
       ))}
@@ -510,7 +527,11 @@ export function Bubbles({
             {diameter >= 61 && (toggleStar || starred) && (
               <button
                 className={'orb-star' + (starred ? ' saved' : '')}
-                aria-label={(starred ? '取消自选 ' : '加入自选 ') + a.id}
+                aria-label={
+                  starred
+                    ? tr('取消自选 ' + a.id, 'Remove ' + a.id + ' from watchlist')
+                    : tr('加入自选 ' + a.id, 'Add ' + a.id + ' to watchlist')
+                }
                 aria-pressed={starred}
                 disabled={!toggleStar}
                 onClick={() => toggleStar?.(a.id)}
@@ -536,7 +557,7 @@ export function Bubbles({
                   />
                 ))}
                 <b>
-                  {burst.demo ? '演示' : '异动'} {a.id} {pct(v)}
+                  {burst.demo ? tr('演示', 'Demo') : tr('异动', 'Move')} {a.id} {pct(v)}
                 </b>
               </div>
             )}

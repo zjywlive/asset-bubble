@@ -434,3 +434,35 @@
 .dt-notes input[name='comment']:focus-visible {
   outline-color: #63e8c3;
 }
+.dt-stats dt {
+  max-width: 48%;
+  overflow-wrap: anywhere;
+}
+.dt-stats dd {
+  min-width: 0;
+}
+.dt-ohlc small,
+.dt-news a span {
+  overflow-wrap: anywhere;
+}
+.dt-ohlc > span {
+  white-space: nowrap;
+}
+@container (max-width: 435px) {
+  .dt-controls .astryx-segmented-control {
+    max-width: 100%;
+  }
+  .dt-controls .astryx-segmented-control button {
+    padding-inline: 6px;
+    min-width: 0;
+  }
+  .dt-title .detail-actions {
+    row-gap: 4px;
+  }
+}
+.dt-notes .comment > input {
+  flex: 1;
+}
+.dt-notes .comment > button {
+  flex: none;
+}
