@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="146" viewBox="0 0 1280 146" role="img" aria-label="174 instruments across eight asset classes">
+  <rect width="1280" height="146" rx="16" fill="#0d141e"/>
+  <g font-family="Arial,Helvetica,sans-serif" font-size="20" font-weight="500" fill="#b2c2d1">
+    <text x="30" y="49">US stocks &amp; ETFs</text><text x="283" y="49">Crypto</text><text x="460" y="49">Options</text><text x="633" y="49">Perps</text>
+    <text x="782" y="49">FX</text><text x="906" y="49">Metals</text><text x="1045" y="49">Oil</text><text x="1144" y="49">Bonds</text>
+  </g>
+  <g font-family="Arial,Helvetica,sans-serif" font-size="36" fill="#f5faff" font-weight="bold">
+    <text x="30" y="93">60</text><text x="283" y="93">44</text><text x="460" y="93">32</text><text x="633" y="93">16</text>
+    <text x="782" y="93">10</text><text x="906" y="93">8</text><text x="1045" y="93">2</text><text x="1144" y="93">2</text>
+  </g>
+  <g transform="translate(30 116)">
+    <rect width="408" height="8" rx="3" fill="#56e3bd"/>
+    <rect x="413" width="299" height="8" rx="3" fill="#67b6ff"/>
+    <rect x="717" width="218" height="8" rx="3" fill="#f6849c"/>
+    <rect x="940" width="109" height="8" rx="3" fill="#e1b477"/>
+    <rect x="1054" width="68" height="8" rx="3" fill="#998bed"/>
+    <rect x="1127" width="55" height="8" rx="3" fill="#68b5bb"/>
+    <rect x="1187" width="14" height="8" rx="3" fill="#e8ded0"/>
+    <rect x="1206" width="14" height="8" rx="3" fill="#738198"/>
+  </g>
+</svg>

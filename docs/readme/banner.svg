@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="376" viewBox="0 0 1280 376" role="img" aria-labelledby="title desc">
+  <title id="title">Asset Bubble</title>
+  <desc id="desc">A self-hosted map of eight asset classes. Illustrated market movements use simulated data.</desc>
+  <defs>
+    <radialGradient id="sky" cx="74%" cy="52%" r="66%">
+      <stop stop-color="#12282f"/><stop offset="1" stop-color="#080d15"/>
+    </radialGradient>
+    <radialGradient id="mint" cx="45%" cy="44%" r="57%">
+      <stop stop-color="#234c4c"/><stop offset=".55" stop-color="#09292f"/>
+      <stop offset=".79" stop-color="#14604e"/><stop offset=".95" stop-color="#2dbe93"/><stop offset="1" stop-color="#8bf5cc"/>
+    </radialGradient>
+    <radialGradient id="red" cx="44%" cy="45%" r="57%">
+      <stop stop-color="#513845"/><stop offset=".54" stop-color="#271b2a"/>
+      <stop offset=".78" stop-color="#5d283d"/><stop offset=".96" stop-color="#c95d7e"/><stop offset="1" stop-color="#ffc1c9"/>
+    </radialGradient>
+    <radialGradient id="blue" cx="46%" cy="44%" r="57%">
+      <stop stop-color="#244451"/><stop offset=".55" stop-color="#102531"/>
+      <stop offset=".85" stop-color="#31616b"/><stop offset="1" stop-color="#85c6d0"/>
+    </radialGradient>
+    <radialGradient id="gloss" cx="28%" cy="19%" r="39%">
+      <stop stop-color="white" stop-opacity=".2"/><stop offset="1" stop-color="white" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dots" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle r="1" cx="1" cy="1" fill="#b8dcea" opacity=".19"/>
+    </pattern>
+    <linearGradient id="fade"><stop stop-color="white" stop-opacity="0"/><stop offset=".66" stop-color="white"/></linearGradient>
+    <mask id="right"><rect width="1280" height="376" fill="url(#fade)"/></mask>
+    <clipPath id="canvas"><rect width="1280" height="376" rx="22"/></clipPath>
+    <g id="up"><circle r="100" fill="url(#mint)" stroke="#79dab4" stroke-width="1.6"/><circle r="99" fill="url(#gloss)"/></g>
+    <g id="down"><circle r="100" fill="url(#red)" stroke="#eb8da5" stroke-width="1.6"/><circle r="99" fill="url(#gloss)"/></g>
+    <g id="flat"><circle r="100" fill="url(#blue)" stroke="#76b8c9" stroke-width="1.6"/><circle r="99" fill="url(#gloss)"/></g>
+    <style>
+      text{font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;fill:#f5fafb}
+      .mono{font-family: "SFMono-Regular",Consolas,"Liberation Mono",monospace;font-size:15px;letter-spacing:2.6px;fill:#90a5b9}
+      .symbol{font-weight:700;letter-spacing:-1.1px}
+      .quote{font-weight:500;fill:#e3f2f3;font-variant-numeric:tabular-nums}
+      .a{animation:float 8s ease-in-out infinite}
+      .b{animation:float 10s ease-in-out -5s infinite}
+      @keyframes float{0%,100%{transform:translateY(-3px)}50%{transform:translateY(3px)}}
+      @media(prefers-reduced-motion:reduce){.a,.b{animation:none}}
+    </style>
+  </defs>
+  <g clip-path="url(#canvas)">
+    <rect width="1280" height="376" fill="url(#sky)"/>
+    <rect width="1280" height="376" fill="url(#dots)" mask="url(#right)"/>
+    <g fill="none" stroke="#97bebf" opacity=".15" transform="rotate(-17,953,185)">
+      <ellipse cx="953" cy="185" rx="372" ry="179"/><ellipse cx="953" cy="185" rx="436" ry="222" stroke-dasharray="3 8"/>
+    </g>
+    <g transform="translate(60 60)"><circle cx="15" cy="24" r="11.3" fill="none" stroke="#50e2bb" stroke-width="4.4"/><circle cx="28" cy="11" r="7.3" fill="none" stroke="#78acff" stroke-width="4.4"/><circle cx="32" cy="29" r="3.3" fill="#bcecff"/></g>
+    <text class="mono" x="116" y="85">CROSS-MARKET VISUALIZATION</text>
+    <text x="57" y="194" font-size="87" font-weight="700" letter-spacing="-3.1">Asset Bubble</text>
+    <text x="64" y="246" font-size="27" style="fill:#b8c9d5;letter-spacing:-.6px">Eight asset classes on one interactive map.</text>
+    <g transform="translate(64 302)">
+      <path fill="none" stroke="#5be0b6" stroke-width="2.5" stroke-linejoin="round" d="M0 1h17l8 -6 11 12 13 -18 11 10 8 -4h15"/>
+      <circle cx="83" cy="-5" r="3.5" fill="#5be0b6"/>
+      <text class="mono" x="103" y="4" style="fill:#8ce0c8;letter-spacing:1.6px">SELF-HOSTED  /  DOCKER COMPOSE</text>
+    </g>
+    <g text-anchor="middle">
+      <g class="a">
+        <g transform="translate(919 170)">
+          <use href="#up" transform="scale(1.13)"/>
+          <circle cx="78" cy="-81" r="7" fill="#64ccff" stroke="#12232d" stroke-width="2"/>
+          <text y="-38" class="mono" style="fill:#abe2cf;letter-spacing:2px">NASDAQ</text>
+          <text class="symbol" y="12" font-size="50">NVDA</text>
+          <text class="quote" y="51" font-size="29">+4.17%</text>
+        </g>
+        <g transform="translate(1119 106)">
+          <use href="#down" transform="scale(.8)"/>
+          <text class="symbol" y="-2" font-size="33">AAPL</text>
+          <text class="quote" y="28" font-size="21">−1.69%</text>
+        </g>
+        <g transform="translate(783 297)">
+          <use href="#flat" transform="scale(.58)"/>
+          <text class="symbol" y="-1" font-size="21">EUR/USD</text>
+          <text class="quote" y="19" font-size="14">+0.19%</text>
+        </g>
+        <use href="#down" transform="translate(725 56) scale(.27)"/>
+        <use href="#up" transform="translate(1159 295) scale(.32)"/>
+        <use href="#flat" transform="translate(1254 82) scale(.19)"/>
+      </g>
+      <g class="b">
+        <g transform="translate(718 164)">
+          <use href="#up" transform="scale(.77)"/>
+          <circle cx="53" cy="-55" r="5.5" fill="#ffba56" stroke="#12232d" stroke-width="2"/>
+          <text class="symbol" y="-1" font-size="35">BTC</text>
+          <text class="quote" y="28" font-size="21">+4.02%</text>
+        </g>
+        <g transform="translate(1062 287)">
+          <use href="#flat" transform="scale(.7)"/>
+          <text class="symbol" y="-2" font-size="24">XAU/USD</text>
+          <text class="quote" y="23" font-size="18">+1.83%</text>
+        </g>
+        <use href="#flat" transform="translate(808 53) scale(.4)"/>
+        <use href="#down" transform="translate(931 337) scale(.39)"/>
+        <use href="#up" transform="translate(1206 218) scale(.47)"/>
+        <use href="#down" transform="translate(673 285) scale(.29)"/>
+        <use href="#flat" transform="translate(1008 30) scale(.22)"/>
+        <use href="#flat" transform="translate(609 213) scale(.145)"/>
+      </g>
+    </g>
+  </g>
+</svg>
