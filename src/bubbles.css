@@ -1,0 +1,521 @@
+.field {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: clip;
+  contain: layout paint;
+  --positive: 15 213 148;
+  --negative: 249 56 96;
+  --soft-positive: 88 180 164;
+  --soft-negative: 203 115 140;
+}
+html[data-palette='cn'] .field {
+  --positive: 249 56 96;
+  --negative: 15 213 148;
+  --soft-positive: 181 117 148;
+  --soft-negative: 91 172 177;
+}
+html[data-palette='accessible'] .field {
+  --positive: 47 164 255;
+  --negative: 252 146 45;
+  --soft-positive: 86 152 213;
+  --soft-negative: 207 151 98;
+}
+.orb-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  isolation: isolate;
+  pointer-events: none;
+  --rgb: 146 162 184;
+  --soft: 133 151 176;
+  --tint: color-mix(in srgb, rgb(var(--rgb)) calc(100% * var(--intensity)), rgb(var(--soft)));
+  --edge: color-mix(in srgb, var(--tint) 50%, white);
+  --mid: color-mix(in srgb, var(--tint) calc(16% + var(--intensity) * 8%), #091018);
+  --rim: color-mix(in srgb, var(--tint) calc(49% + var(--intensity) * 37%), #10131c);
+}
+.orb-frame.gain {
+  --rgb: var(--positive);
+  --soft: var(--soft-positive);
+}
+.orb-frame.loss {
+  --rgb: var(--negative);
+  --soft: var(--soft-negative);
+}
+.orb-frame.turn {
+  --rgb: 102 149 252;
+  --soft: 138 151 186;
+}
+.orb-frame.hot,
+.orb-frame:focus-within {
+  z-index: 1;
+}
+.orb-frame .orb {
+  height: 100%;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  cursor: grab;
+  position: relative;
+  touch-action: none;
+  isolation: isolate;
+  border-radius: 50%;
+  background: none;
+  border: none;
+  padding: 0;
+  pointer-events: auto;
+  transition: none;
+}
+.orb:active {
+  cursor: grabbing;
+}
+.orb .skin,
+.orb .skin:before,
+.orb .skin:after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  clip-path: var(--orb-clip);
+  transition:
+    clip-path 0.38s cubic-bezier(0.2, 0.8, 0.24, 1),
+    rotate 0.38s ease-out;
+}
+.orb .skin {
+  z-index: -1;
+  rotate: var(--angle);
+  background: linear-gradient(145deg, var(--edge), var(--rim) 55%, var(--edge));
+}
+.orb .skin:before {
+  content: '';
+  inset: clamp(1px, calc(var(--r) * 0.034), 2.8px);
+  background:
+    radial-gradient(
+      ellipse 52% 49% at 36% 36%,
+      rgb(222 248 255/0.16),
+      rgb(222 248 255/0.065) 53%,
+      transparent 75%
+    ),
+    radial-gradient(circle at 41% 39%, transparent 25%, rgb(0 0 0/0.2) 51%, transparent 66%),
+    radial-gradient(
+      circle at 48% 44%,
+      var(--mid) 25%,
+      color-mix(in srgb, var(--mid) 87%, black) 51%,
+      var(--rim) 75%,
+      var(--edge) 96%
+    );
+}
+.orb .skin:after {
+  content: '';
+  background:
+    radial-gradient(ellipse 48% 13% at 37% 2%, rgb(255 255 255/0.38), transparent 78%),
+    radial-gradient(ellipse 44% 14% at 63% 98%, rgb(244 251 255/0.22), transparent 86%);
+}
+.sides-0 .skin,
+.sides-0 .skin:before,
+.sides-0 .skin:after {
+  border-radius: 50%;
+}
+.field:not(.sides-0) .skin:before {
+  background:
+    radial-gradient(circle at 30% 35%, rgb(255 255 255/0.19), transparent 43%),
+    radial-gradient(
+      circle at 42% 40%,
+      var(--mid) 14%,
+      color-mix(in srgb, var(--mid) 75%, black) 41%,
+      var(--rim) 75%,
+      var(--edge) 96%
+    );
+}
+.orb-frame.hot .skin,
+.orb:focus-visible .skin {
+  filter: brightness(1.19);
+  background: white;
+}
+.orb-frame.hot .skin:before,
+.orb:focus-visible .skin:before {
+  inset: 2px;
+}
+.orb-text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: clamp(2px, calc(var(--r) * 0.097), 9px);
+  pointer-events: none;
+  line-height: 1.06;
+  color: #f8fafc;
+  white-space: nowrap;
+}
+.orb-text b {
+  font-size: var(--symbol);
+  letter-spacing: -0.018em;
+  font-weight: 700;
+}
+.orb-text > span:not(.monogram) {
+  font-weight: 570;
+  font-size: var(--change);
+  color: #f6faff;
+  letter-spacing: -0.012em;
+}
+.orb-text > span.tag:not(.monogram) {
+  font-size: clamp(11px, calc(var(--r) * 0.17), 14px);
+  color: #e0e7ed;
+  font-weight: 550;
+  letter-spacing: 0.01em;
+}
+.orb-text .mark,
+.orb-text .monogram {
+  width: var(--logo);
+  height: var(--logo);
+  color: #f1f7ff;
+  opacity: 0.96;
+}
+.orb-text .mark:only-child {
+  width: calc(var(--r) * 0.83);
+  height: calc(var(--r) * 0.83);
+}
+.orb-text .monogram:only-child {
+  font-size: clamp(11px, calc(var(--r) * 0.52), 15px);
+}
+.orb[data-asset='BTC'] .mark {
+  background: #ff9b18;
+  border-radius: 50%;
+}
+.orb-dot {
+  position: absolute;
+  width: clamp(6px, calc(var(--r) * 0.17), 14px);
+  aspect-ratio: 1;
+  top: 16%;
+  right: 16%;
+  translate: 50% -50%;
+  background: #43c5fa;
+  border: 1px solid #07131c;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.orb-dot.crypto {
+  background: #ffb52c;
+}
+.orb-dot.option {
+  background: #fb7295;
+}
+.orb-dot.perp {
+  background: #ff9750;
+}
+.orb-frame .orb-star {
+  position: absolute;
+  left: 16%;
+  top: 16%;
+  translate: -50% -50%;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  background: none;
+  pointer-events: none;
+  color: #e6f0fc;
+  opacity: 0;
+  border: 0;
+  border-radius: 50%;
+  padding: 0;
+}
+.orb-frame .orb-star svg {
+  width: clamp(11px, calc(var(--r) * 0.235), 21px);
+  height: auto;
+  filter: drop-shadow(0 1px 1px #0005);
+}
+.orb-frame .orb-star.saved {
+  pointer-events: auto;
+  color: #ffd057;
+  opacity: 1;
+}
+.orb-frame .orb-star:focus-visible,
+.orb-frame .orb-star:hover,
+.orb-frame .orb-star:active {
+  pointer-events: auto;
+  opacity: 1;
+}
+@media (hover: hover) {
+  .orb-frame:hover .orb-star {
+    pointer-events: auto;
+    opacity: 0.95;
+  }
+}
+.sides-3 .orb-dot {
+  right: 32%;
+  top: 32%;
+}
+.sides-3 .orb-star {
+  left: 32%;
+  top: 32%;
+}
+.sides-3 .orb-text {
+  translate: 0 calc(var(--r) * 0.095);
+  gap: 2px;
+}
+.sides-6 .orb-dot,
+.sides-7 .orb-dot,
+.sides-8 .orb-dot,
+.sides-9 .orb-dot {
+  right: 21%;
+  top: 21%;
+}
+.sides-6 .orb-star,
+.sides-7 .orb-star,
+.sides-8 .orb-star,
+.sides-9 .orb-star {
+  left: 21%;
+  top: 21%;
+}
+.sides-4 .orb-dot,
+.sides-5 .orb-dot {
+  right: 25%;
+  top: 24%;
+}
+.sides-4 .orb-star,
+.sides-5 .orb-star {
+  left: 25%;
+  top: 24%;
+}
+.sides-3 .tag,
+.sides-4 .tag {
+  max-width: calc(var(--r) * 0.8);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.field .tip {
+  position: absolute;
+  pointer-events: none;
+  padding: 14px 16px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  max-height: calc(100% - 8px);
+  overflow: hidden;
+  box-shadow: 0 10px 34px #0008;
+  border-radius: 13px;
+  z-index: 4;
+  width: min(308px, calc(100% - 10px));
+  display: grid;
+  gap: 6px;
+  line-height: 1.32;
+}
+.tip strong {
+  font-size: 16px;
+}
+.tip b {
+  font-size: 18px;
+}
+.tip > small,
+.tip dd {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tip .spark {
+  height: 49px;
+  width: 100%;
+}
+.tip dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-block: 1px solid var(--line);
+  padding: 8px 0;
+}
+.tip dl div {
+  min-width: 0;
+}
+.tip dd {
+  margin: 3px 0 0;
+  font-size: 12px;
+}
+.tip dt {
+  font-size: 12px;
+  color: var(--muted);
+}
+.short-field .tip dl,
+.short-field .tip .spark,
+.short-field .tip > small:last-child {
+  display: none;
+}
+.cluster-name {
+  position: absolute;
+  translate: -50% -35%;
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.orb-frame.popping {
+  z-index: 2;
+}
+.popping .orb,
+.popping .orb-star {
+  animation: rebirth 1.74s ease-out both;
+}
+.burst,
+.burst i,
+.burst:after,
+.burst svg,
+.burst b {
+  position: absolute;
+  pointer-events: none;
+}
+.burst {
+  inset: 0;
+  color: var(--edge);
+}
+.burst svg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linejoin: round;
+  stroke-dasharray: 160;
+  animation: fracture 0.43s both;
+}
+.burst i {
+  width: var(--diameter);
+  height: var(--diameter);
+  top: 50%;
+  left: 50%;
+  background: var(--tint);
+  border-radius: 50%;
+  border: 1px solid var(--edge);
+  animation: pop 0.91s 0.34s cubic-bezier(0.24, 0.66, 0.2, 1) both;
+}
+.burst b {
+  left: 50%;
+  top: 50%;
+  translate: -50% -50%;
+  font-size: 12px;
+  white-space: nowrap;
+  padding: 4px 8px;
+  background: var(--bg);
+  border: 1px solid currentColor;
+  border-radius: 12px;
+  animation: burst-label 1.58s ease-out both;
+}
+.burst:after {
+  content: '';
+  inset: 0;
+  border: 2px solid var(--tint);
+  border-radius: 50%;
+  animation: ripple 0.81s 0.35s ease-out both;
+}
+.pull-ring {
+  position: absolute;
+  left: var(--mx);
+  top: var(--my);
+  translate: -50% -50%;
+  width: 64px;
+  height: 64px;
+  border: 2px dashed #ffc66b;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: swirl 2s linear infinite;
+  z-index: 2;
+}
+@keyframes swirl {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes fracture {
+  from {
+    stroke-dashoffset: 160;
+  }
+  75% {
+    stroke-dashoffset: 0;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes rebirth {
+  0%,
+  12%,
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+  14%,
+  18% {
+    translate: 3px -2px;
+  }
+  16%,
+  20% {
+    translate: -3px 2px;
+  }
+  22% {
+    scale: 1.08;
+    opacity: 0.96;
+  }
+  25%,
+  72% {
+    scale: 0.22;
+    opacity: 0;
+  }
+  93% {
+    scale: 1.05;
+    opacity: 1;
+  }
+}
+@keyframes ripple {
+  from {
+    scale: 0.68;
+    opacity: 0.8;
+  }
+  to {
+    scale: 2.2;
+    opacity: 0;
+  }
+}
+@keyframes pop {
+  from {
+    transform: translateX(calc(var(--r) * 0.3));
+    opacity: 0;
+  }
+  9% {
+    opacity: 1;
+  }
+  to {
+    transform: translateX(calc((var(--r) + 48px) * var(--length)));
+    opacity: 0;
+  }
+}
+@keyframes burst-label {
+  0%,
+  23%,
+  100% {
+    opacity: 0;
+  }
+  28%,
+  78% {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .burst i,
+  .burst svg,
+  .burst:after,
+  .pull-ring {
+    display: none;
+  }
+  .popping .orb,
+  .popping .orb-star,
+  .burst b {
+    animation: none;
+  }
+  .orb .skin,
+  .orb .skin:before,
+  .orb .skin:after {
+    transition: none;
+  }
+}

@@ -1,0 +1,31 @@
+# Local runtime and build output
+node_modules/
+dist/
+dist-demo/
+coverage/
+*.tsbuildinfo
+*.log
+.DS_Store
+/asset-bubble.zip
+
+# Developer sessions and local captures
+.checks/
+.taste-skill/
+.omx/
+.playwright/
+test-results/
+playwright-report/
+.vscode/
+.idea/
+
+# Local settings, credentials and private exports
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+/asset-bubble-config*.json
+/Asset-Bubble-*.png
+/Asset-Bubble-*.svg

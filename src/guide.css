@@ -1,0 +1,141 @@
+.ab-guide {
+  container-type: inline-size;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.ab-guide :is(h3, h4, p, ul) {
+  margin: 0;
+}
+.ab-guide h3,
+.ab-guide-heading,
+.ab-guide summary,
+.ab-guide-dots,
+.ab-guide-dots span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ab-guide h3 {
+  font-size: 17px;
+  font-weight: 650;
+}
+.ab-guide h3 svg,
+.ab-guide-heading strong,
+.ab-goals .ab-done svg {
+  color: var(--accent);
+}
+.ab-guide p,
+.ab-guide time {
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+.ab-guide > p {
+  margin-block: 8px 12px;
+  max-width: 70ch;
+}
+.ab-guide-dots {
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  background: var(--bg);
+  border-radius: 10px;
+  font-size: 13px;
+}
+.ab-guide-dots span {
+  gap: 6px;
+}
+.ab-guide-dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.ab-guide details {
+  border-bottom: 1px solid var(--line);
+}
+.ab-guide summary {
+  cursor: pointer;
+  list-style: none;
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.ab-guide summary::-webkit-details-marker {
+  display: none;
+}
+.ab-guide summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.ab-guide summary svg,
+.ab-goals svg {
+  color: var(--muted);
+}
+.ab-guide summary svg:last-child {
+  margin-left: auto;
+}
+.ab-guide details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.ab-guide details p {
+  padding: 0 20px 14px 27px;
+}
+.ab-guide-footer {
+  margin-top: 18px;
+}
+.ab-guide-footer button {
+  min-height: 44px;
+}
+.ab-guide-heading {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.ab-guide-heading strong {
+  font-size: 16px;
+}
+.ab-goals {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  list-style: none;
+  padding: 10px 0 0;
+}
+.ab-goals li {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ab-goals h4 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 3px;
+}
+.ab-goals p,
+.ab-goals time {
+  font-size: 13px;
+}
+@media (hover: hover) {
+  .ab-guide summary:hover {
+    color: var(--accent);
+  }
+}
+@container (max-width: 620px) {
+  .ab-goals {
+    grid-template-columns: 1fr;
+  }
+  .ab-guide-dots {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ab-guide-dots b {
+    grid-column: 1/-1;
+  }
+  .ab-guide details p {
+    padding-inline: 0;
+  }
+}

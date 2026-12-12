@@ -1,0 +1,16 @@
+name: asset-bubble
+services:
+  web:
+    build: .
+    init: true
+    environment:
+      OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
+      MARKET_FEED_URL: ${MARKET_FEED_URL:-}
+      MARKET_FEED_TOKEN: ${MARKET_FEED_TOKEN:-}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-}
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    ports:
+      - "127.0.0.1:${ASSET_BUBBLE_PORT:-8787}:8080"
+    restart: unless-stopped

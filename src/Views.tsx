@@ -1,0 +1,337 @@
+import { useEffect, useRef, useState } from 'react'
+import { TextInput } from '@astryxdesign/core/TextInput'
+import { ArrowDown, ArrowUp, ChartNoAxesCombined, Search, Star } from 'lucide-react'
+import { Delta, Favorite, Mark, Spark } from './common.tsx'
+import {
+  breadth,
+  intervals,
+  matches,
+  money,
+  movement,
+  pct,
+  price,
+  type Asset,
+  type Interval,
+} from './data.ts'
+import { amount, fundingRate, turnover, venue } from './bubbleMetrics.ts'
+import './views.css'
+
+type Props = {
+  rows: Asset[]
+  period: Interval
+  stars: string[]
+  toggle: (id: string) => void
+  open: (id: string) => void
+  compare?: (id: string) => void
+  compact?: boolean
+  hover?: (id: string | null) => void
+  highlight?: string | null
+}
+
+function heat(value?: number) {
+  if (!value) return 'var(--panel)'
+  const color = value > 0 ? 'var(--heat-up, #009a70)' : 'var(--heat-down, #cf284f)'
+  return (
+    'color-mix(in srgb, ' +
+    color +
+    ' ' +
+    Math.min(66, 16 + Math.sqrt(Math.abs(value)) * 19) +
+    '%, var(--panel))'
+  )
+}
+
+export function Heatmap({ rows, period, open, stars, compare }: Props) {
+  const [comparing, setComparing] = useState(false)
+  const sectors = new Map<string, Asset[]>()
+  for (const a of rows) {
+    if (!sectors.has(a.sector)) sectors.set(a.sector, [])
+    sectors.get(a.sector)!.push(a)
+  }
+  const scale = (a: Asset) => a.cap ?? a.size * 1e9
+  const grid = useRef<HTMLDivElement>(null)
+  const [width, setWidth] = useState(0)
+  useEffect(() => {
+    const target = grid.current!
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width))
+    observer.observe(target)
+    return () => observer.disconnect()
+  }, [])
+  const count = Math.min(sectors.size, Math.max(1, Math.floor((width + 16) / 333)))
+  const columns = Array.from({ length: count }, () => ({
+    height: 0,
+    sections: [] as [string, Asset[]][],
+  }))
+  const tracks = Math.max(2, Math.floor((width + 16) / Math.max(count, 1) / 111))
+  for (const entry of [...sectors].sort((a, b) => b[1].length - a[1].length)) {
+    const target = columns.reduce((a, b) => (a.height <= b.height ? a : b))
+    entry[1].sort((a, b) => scale(b) - scale(a))
+    target.sections.push(entry)
+    target.height += Math.ceil((entry[1].length + (entry[1].length > tracks ? 1 : 0)) / tracks) * 66 + 48
+  }
+  return (
+    <div className="vw-heat">
+      <div className="vw-legend">
+        <span>赛道等权涨跌 · {period}</span>
+        {compare && (
+          <button className="vw-compare" aria-pressed={comparing} onClick={() => setComparing(!comparing)}>
+            <ChartNoAxesCombined size={16} />
+            {comparing ? '点选资产对比' : '对比'}
+          </button>
+        )}
+        <span>
+          跌{' '}
+          {[-9, -4, -1, 0, 1, 4, 9].map((n) => (
+            <i key={n} style={{ background: heat(n) }} />
+          ))}{' '}
+          涨
+        </span>
+      </div>
+      <div className="vw-columns" ref={grid}>
+        {columns.map((column, i) => (
+          <div className="vw-column" key={i}>
+            {column.sections.map(([sector, items]) => (
+              <section key={sector} className="vw-sector">
+                <h3>
+                  {sector}
+                  <Delta v={breadth(items, period).avg} />
+                </h3>
+                <div className="vw-tiles">
+                  {items.map((a, index) => {
+                    const n = movement(a, period)
+                    const major = !index && items.length > tracks
+                    return (
+                      <button
+                        key={a.id}
+                        className={'vw-tile' + (major ? ' vw-major' : '')}
+                        style={{ background: heat(n) }}
+                        onClick={() => (comparing && compare ? compare(a.id) : open(a.id))}
+                        title={[a.name, a.exchange || venue(a), price(a), '成交额 ' + amount(a)].join(' · ')}
+                        aria-label={a.id + ' ' + a.name + ' ' + pct(n) + ' ' + price(a)}
+                      >
+                        <span>
+                          {a.id}
+                          {stars.includes(a.id) && <Star size={12} fill="currentColor" />}
+                        </span>
+                        <b>{pct(n)}</b>
+                        <small>{price(a)}</small>
+                        {major && <small className="vw-amount">成交额 {amount(a)}</small>}
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+            ))}
+          </div>
+        ))}
+      </div>
+      {!rows.length && <p className="vw-empty">当前范围没有资产，换个市场试试。</p>}
+    </div>
+  )
+}
+
+function activity(a: Asset) {
+  const value = turnover(a)
+  return value == null ? '—' : (a.kind === 'option' ? 'IV ' : '') + value.toFixed(2) + '%'
+}
+
+type Sort = 'id' | 'price' | 'cap' | 'volume' | 'turnover' | 'oi' | 'funding' | Interval
+const labels: Record<Sort, string> = {
+  id: '资产',
+  price: '最新价',
+  '1H': '1H',
+  '24H': '24H',
+  '7D': '7D',
+  '30D': '30D',
+  '1Y': '1Y',
+  cap: '市值',
+  volume: '成交额',
+  turnover: '换手 / IV',
+  oi: '持仓额 OI',
+  funding: '资金费率',
+}
+function sorted(list: Asset[], key: Sort, desc: boolean) {
+  const read = (a: Asset) => {
+    if (key === 'volume') return a.volume ?? a.turnoverUSD
+    if (key === 'turnover') return turnover(a)
+    if (key === 'id' || key === 'cap' || key === 'oi' || key === 'funding' || key === 'price') return a[key]
+    return movement(a, key)
+  }
+  return list.sort((a, b) => {
+    const x = read(a),
+      y = read(b)
+    if (x == null || y == null) return Number(x == null) - Number(y == null)
+    const d = typeof x === 'string' ? x.localeCompare(String(y)) : x - Number(y)
+    return desc ? -d : d
+  })
+}
+export function Ranking({ rows, period, open, stars, toggle, compact, hover, highlight, compare }: Props) {
+  const [query, setQuery] = useState('')
+  const columns = compact ? [period] : [period, ...intervals.filter((p) => p !== period)]
+  const [by, setBy] = useState<Sort | null>(null)
+  const [desc, setDesc] = useState(true)
+  const key = compact && by && !['id', 'price', 'cap'].includes(by) ? period : (by ?? period)
+  const items = sorted(
+    rows.filter((a) => matches(a, query) || a.exchange?.toLowerCase().includes(query.trim().toLowerCase())),
+    key,
+    desc,
+  )
+  const scroll = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (scroll.current) scroll.current.scrollTop = 0
+  }, [query, key, desc])
+  const sort = (k: Sort) => {
+    setDesc(k === key ? !desc : k !== 'id')
+    setBy(k === period ? null : k)
+  }
+  const heading = (k: Sort) => (
+    <th
+      key={k}
+      scope="col"
+      aria-sort={k === key ? (desc ? 'descending' : 'ascending') : undefined}
+      className={'vw-' + k}
+    >
+      <button onClick={() => sort(k)}>
+        {labels[k]}
+        {k === key && (desc ? <ArrowDown size={13} /> : <ArrowUp size={13} />)}
+      </button>
+    </th>
+  )
+  return (
+    <div className={'vw-rank' + (compact ? ' vw-compact' : '')}>
+      <div className="vw-tools">
+        <TextInput
+          label="筛选排行"
+          htmlName="ranking"
+          autoComplete="off"
+          isLabelHidden
+          value={query}
+          onChange={setQuery}
+          hasClear
+          placeholder="代码、名称、赛道、交易所…"
+          startIcon={<Search size={16} />}
+          width="100%"
+        />
+        {!compact && (
+          <small className="vw-hint">
+            ≈ 为当日估算成交额，其余为 24H 成交额。期权显示 IV，— 表示暂无数据。
+          </small>
+        )}
+        <span role="status">{items.length} 项</span>
+      </div>
+      <div className="vw-scroll" ref={scroll}>
+        <table aria-label={compact ? '分屏资产排行' : '深度排行'}>
+          <thead>
+            <tr>
+              <th scope="col" aria-label="自选"></th>
+              {!compact && (
+                <th scope="col" className="vw-number">
+                  排名
+                </th>
+              )}
+              {heading('id')}
+              {compare && !compact && (
+                <th scope="col" className="vw-pair">
+                  对比
+                </th>
+              )}
+              {heading('price')}
+              {columns.map(heading)}
+              {heading('cap')}
+              {!compact && (
+                <>
+                  {heading('turnover')}
+                  {heading('volume')}
+                  {heading('oi')}
+                  {heading('funding')}
+                  <th scope="col">赛道</th>
+                </>
+              )}
+              <th scope="col" className="vw-trend">
+                {period} 走势
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {items.map((a, i) => (
+              <tr
+                key={a.id}
+                className={highlight === a.id ? 'vw-highlight' : ''}
+                onMouseEnter={() => hover?.(a.id)}
+                onMouseLeave={() => hover?.(null)}
+                onFocus={() => hover?.(a.id)}
+                onBlur={() => hover?.(null)}
+                onClick={(e) => {
+                  if (!(e.target as HTMLElement).closest('button')) open(a.id)
+                }}
+              >
+                <td>
+                  <Favorite a={a} on={stars.includes(a.id)} toggle={toggle} />
+                </td>
+                {!compact && <td className="vw-number">{i + 1}</td>}
+                <td className="vw-id">
+                  <button onClick={() => open(a.id)}>
+                    {!compact && <Mark a={a} />}
+                    <span>
+                      <b>{a.id}</b>
+                      <small title={a.name}>
+                        {a.exchange || venue(a)}
+                        {!compact && ' · ' + a.name}
+                      </small>
+                    </span>
+                  </button>
+                </td>
+                {compare && !compact && (
+                  <td className="vw-pair">
+                    <button
+                      aria-label={'对比 ' + a.id}
+                      title="加入对比"
+                      className="vw-compare"
+                      onClick={() => compare(a.id)}
+                    >
+                      <ChartNoAxesCombined size={17} />
+                    </button>
+                  </td>
+                )}
+                <td className="vw-price">
+                  {price(a)}
+                  {a.reference && !compact && <small>{a.reference}</small>}
+                  {compact && <small>市值 {money(a.cap)}</small>}
+                </td>
+                {columns.map((p) => (
+                  <td key={p} className={p === period ? 'vw-current' : ''}>
+                    <Delta v={movement(a, p)} />
+                  </td>
+                ))}
+                <td className="vw-cap">{money(a.cap)}</td>
+                {!compact && (
+                  <>
+                    <td>{activity(a)}</td>
+                    <td>{amount(a)}</td>
+                    <td>{money(a.oi)}</td>
+                    <td>{fundingRate(a.funding)}</td>
+                    <td>{a.sector}</td>
+                  </>
+                )}
+                <td className="vw-trend">
+                  <Spark a={a} period={period} />
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        {!items.length && (
+          <div className="vw-empty">
+            {query ? (
+              <>
+                未找到匹配的资产。
+                <button onClick={() => setQuery('')}>清空搜索</button>
+              </>
+            ) : (
+              '当前范围没有资产，换个市场试试。'
+            )}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

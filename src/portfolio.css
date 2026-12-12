@@ -1,0 +1,270 @@
+.pf-root {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.pf-root p,
+.pf-hint,
+.pf-root small,
+.pf-root time {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+.pf-root .pf-hint {
+  font-size: 12px;
+}
+.pf-root small {
+  display: block;
+  font-size: 12px;
+}
+.pf-totals,
+.pf-holding,
+.pf-form,
+.pf-rule {
+  display: grid;
+  gap: 12px;
+  align-items: center;
+}
+.pf-totals {
+  grid-template-columns: 1fr 1fr 1fr;
+  color: var(--muted);
+  font-size: 13px;
+}
+.pf-totals strong {
+  display: block;
+  color: var(--text);
+  font-size: clamp(17px, 2.5cqw, 22px);
+  font-weight: 600;
+  margin-top: 4px;
+}
+.pf-totals strong span span {
+  font-size: 13px;
+}
+.pf-band,
+.pf-distribution,
+.pf-distribution span,
+.pf-line,
+.pf-id,
+.pf-actions {
+  display: flex;
+  align-items: center;
+}
+.pf-band {
+  height: 7px;
+  border-radius: 4px;
+  overflow: hidden;
+  gap: 2px;
+}
+.pf-band i {
+  height: 100%;
+}
+.pf-distribution,
+.pf-line {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.pf-distribution {
+  margin-top: 9px;
+  font-size: 13px;
+  gap: 18px;
+}
+.pf-distribution span {
+  gap: 5px;
+}
+.pf-distribution i {
+  height: 8px;
+  width: 8px;
+  border-radius: 100%;
+}
+.pf-line > :first-child {
+  margin-right: auto;
+}
+.pf-form {
+  grid-template-columns: 2fr 1fr 1fr auto;
+  align-items: end;
+  border-block: 1px solid var(--line);
+  padding-block: 16px;
+}
+.pf-ruleform {
+  grid-template-columns: 1.45fr 1.65fr 1.15fr 1fr auto;
+}
+.pf-form label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.pf-form input,
+.pf-form select {
+  width: 100%;
+  min-width: 0;
+  height: 42px;
+  border-radius: 8px;
+  border: 1px solid #35404d;
+  display: block;
+  font-size: 14px;
+  background: var(--bg);
+  color: var(--text);
+  padding-inline: 10px;
+  text-overflow: ellipsis;
+}
+.pf-form button {
+  min-height: 42px;
+}
+.pf-form button svg,
+.pf-root .pf-line button svg {
+  width: 16px;
+  height: 16px;
+}
+.pf-holding,
+.pf-rule,
+.pf-event {
+  border-top: 1px solid var(--line);
+  padding-block: 12px;
+}
+.pf-holding {
+  grid-template-columns: 1.25fr 1fr 1fr 1.65fr 80px;
+}
+.pf-holding > span {
+  text-align: right;
+}
+.pf-id {
+  min-width: 0;
+  gap: 8px;
+  text-align: left;
+}
+.pf-id > span {
+  min-width: 0;
+}
+.pf-id small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pf-id .mark,
+.pf-id .monogram {
+  width: 22px;
+  height: 22px;
+}
+.pf-id .monogram {
+  font-size: 12px;
+}
+.pf-id:not(:disabled):hover,
+.pf-link:not(:disabled):hover {
+  color: var(--accent);
+}
+.pf-rule {
+  grid-template-columns: 1fr auto auto;
+}
+.pf-link {
+  font-weight: 700;
+  min-height: 32px;
+}
+.pf-event {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.pf-legend {
+  color: var(--muted);
+  font-size: 12px;
+}
+.pf-legend span:first-child {
+  text-align: left;
+}
+.pf-legend span:last-child {
+  text-align: center;
+}
+.pf-mobile-label {
+  display: none;
+}
+@container (max-width:710px) {
+  .pf-legend {
+    display: none;
+  }
+  .pf-mobile-label {
+    display: inline;
+  }
+  .pf-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pf-form label:first-child:not(.pf-ruleform label),
+  .pf-ruleform > button {
+    grid-column: 1/-1;
+  }
+  .pf-holding {
+    grid-template-columns: 1fr 1fr auto;
+    gap: 8px;
+  }
+  .pf-holding > span:nth-child(3) {
+    grid-row: 2;
+    text-align: left;
+  }
+  .pf-holding > span:nth-child(4) {
+    grid-row: 2;
+  }
+  .pf-actions {
+    grid-row: 1/3;
+    grid-column: 3;
+    flex-direction: column;
+  }
+  .pf-totals strong span span {
+    display: block;
+  }
+}
+@container (max-width:510px) {
+  .pf-totals {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .pf-totals > div {
+    display: flex;
+    gap: 8px;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .pf-totals strong {
+    text-align: right;
+  }
+  .pf-totals strong span span {
+    display: inline;
+  }
+  .pf-form > button,
+  .pf-ruleform label,
+  .pf-form:not(.pf-ruleform) label:first-child {
+    grid-column: 1/-1;
+  }
+  .pf-form input,
+  .pf-form select {
+    font-size: 16px;
+    height: 44px;
+  }
+  .pf-actions {
+    gap: 2px;
+  }
+  .pf-id .mark,
+  .pf-id .monogram {
+    display: none;
+  }
+  .pf-holding {
+    font-size: 13px;
+  }
+  .pf-rule {
+    gap: 6px;
+  }
+  .pf-distribution {
+    gap: 10px;
+  }
+  .pf-root .pf-line button,
+  .pf-root .pf-form button,
+  .pf-link,
+  .pf-id {
+    min-height: 44px;
+  }
+}
