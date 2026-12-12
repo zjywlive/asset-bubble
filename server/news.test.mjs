@@ -183,3 +183,17 @@ test('reserves space for slower sources and recent asset news while keeping date
   assert.equal(items.at(-1).url, cnbc + '21')
   assert.ok(items.every((row, i) => !i || row.at <= items[i - 1].at))
 })
+
+test('uses Nasdaq issuer tags with stock-only matching and limits broad market roundups', async (t) => {
+  const { getNews } = await import('./news.mjs?issuers')
+  const date = 'Fri, 11 Dec 2026 16:00:00 GMT'
+  const tags = '<nasdaq:tickers>MA, MA, BTC, FAKE, V, ADBE, MSFT, NVDA</nasdaq:tickers>'
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    if (url.includes('nasdaq')) return rss(item(nasdaq + 'stocks', 'Apple leads gains', date, tags))
+    if (url.includes('cnbc')) return rss(item(cnbc + 'a', 'Markets', date, tags))
+    return new Response(null, { status: 503 })
+  })
+  const { items } = await getNews()
+  assert.deepEqual(items.find((i) => i.source === 'Nasdaq').symbols, ['AAPL', 'MA', 'V', 'ADBE'])
+  assert.equal(items.find((i) => i.source === 'CNBC').symbols, undefined)
+})

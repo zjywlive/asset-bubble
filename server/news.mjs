@@ -101,10 +101,10 @@ const ambiguous = new Set([
   'ENS',
 ])
 const names = new Map()
-const tickers = new Set()
+const tickers = new Map()
 for (const { id, kind, name, nameEn } of catalog) {
   if (kind !== 'stock' && kind !== 'crypto') continue
-  tickers.add(id)
+  tickers.set(id, kind)
   const chinese = name.includes('ETF') ? name : name.match(/^[\p{Script=Han}]{2,}/u)?.[0]
   for (const alias of [nameEn, chinese, ...(aliases[id] ?? [])]) {
     if (!alias || ['Strategy', 'Visa', 'Stellar', 'Avalanche', 'Render', 'Dash', 'Cosmos'].includes(alias))
@@ -120,7 +120,7 @@ const patterns = [...names.keys()]
   })
 const namePattern = new RegExp(patterns.join('|'), 'gi')
 
-function symbolsFor(title) {
+function symbolsFor(title, listed) {
   const symbols = new Set()
   for (const [name] of title.replaceAll("'", '’').matchAll(namePattern)) {
     symbols.add(names.get(name.toLowerCase()))
@@ -128,7 +128,13 @@ function symbolsFor(title) {
   for (const [, prefix, id] of title.matchAll(/(\$|\b(?:NYSE|NASDAQ):\s*)?\b([A-Z]+(?:\.B)?)\b/g)) {
     if (tickers.has(id) && (prefix || (id.length >= 3 && !ambiguous.has(id)))) symbols.add(id)
   }
-  return [...symbols]
+  // Nasdaq attaches equity symbols even when its headline only mentions the sector.
+  for (const raw of listed.split(',')) {
+    const id = raw.trim()
+    if (tickers.get(id) === 'stock') symbols.add(id)
+  }
+  // Market roundups can tag dozens of companies. Prioritize explicit headline matches.
+  return [...symbols].slice(0, 4)
 }
 
 async function headlines(feed) {
@@ -156,6 +162,9 @@ async function headlines(feed) {
     if (!title || !url?.href.startsWith(feed.articlePrefix) || !Number.isFinite(time)) continue
     url.hash = ''
     const row = { title, url: url.href, at: new Date(time).toISOString(), source: feed.source }
+    const listed = feed.source === 'Nasdaq' ? field(content, 'nasdaq:tickers') : ''
+    const symbols = symbolsFor(title, listed)
+    if (symbols.length) row.symbols = symbols
     const image = thumbnail(content, feed)
     if (image) row.image = image
     items.push(row)
@@ -190,10 +199,6 @@ async function refresh() {
   const quota = Math.floor(limit / feeds.length)
   for (const { source } of feeds) {
     const recent = sorted.filter((row) => row.source === source).slice(0, limit)
-    for (const row of recent) {
-      const symbols = symbolsFor(row.title)
-      if (symbols.length) row.symbols = symbols
-    }
     // Prefer relevant assets within each source's ten latest headlines.
     const candidates = recent.slice(0, 10).sort((a, b) => Number(!!b.symbols) - Number(!!a.symbols))
     for (const row of candidates.slice(0, quota)) selected.add(row)

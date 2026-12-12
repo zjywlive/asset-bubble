@@ -1,18 +1,6 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Drawer } from '@astryxdesign/core/Drawer'
-import {
-  ArrowUpRight,
-  CalendarPlus,
-  MapPin,
-  Landmark,
-  ChartCandlestick,
-  Radio,
-  Newspaper,
-  RefreshCw,
-  Search,
-  Star,
-  X,
-} from 'lucide-react'
+import { ArrowUpRight, CalendarPlus, MapPin, RefreshCw, Search, Star, X } from 'lucide-react'
 import { Action, logos } from './common.tsx'
 import { type Asset } from './data.ts'
 import {
@@ -89,15 +77,8 @@ function useFeed(mode: Feed, example: boolean) {
 
 function Thumbnail({ item }: { item: Headline }) {
   const [broken, setBroken] = useState(false)
-  const Fallback =
-    item.source === '美联储'
-      ? Landmark
-      : item.source === '香港电台'
-        ? Radio
-        : item.source === 'Nasdaq'
-          ? ChartCandlestick
-          : Newspaper
-  const mark = logos[item.symbols?.[0] ?? '']
+  const mark = item.symbols?.map((id) => logos[id]).find(Boolean)
+  if ((!item.image || broken) && !mark) return null
   return (
     <span className="feed-thumb" aria-hidden>
       {item.image && !broken ? (
@@ -110,10 +91,8 @@ function Thumbnail({ item }: { item: Headline }) {
           src={item.image}
           onError={() => setBroken(true)}
         />
-      ) : mark ? (
-        <img className="feed-logo" width={30} height={30} src={mark} alt="" />
       ) : (
-        <Fallback size={24} />
+        <img className="feed-logo" width={30} height={30} src={mark} alt="" />
       )}
     </span>
   )
